@@ -46,7 +46,7 @@
       "code": "F8",
       "test": "review gives ABSA labels and summaries, each about its own aspect",
       "passed": true,
-      "detail": "['pro_storyline', 'pro_character', 'kontra_character', 'pro_graphics', 'kontra_graphics'], first request 8.8s"
+      "detail": "['pro_storyline', 'pro_character', 'kontra_character', 'pro_graphics', 'kontra_graphics'], first request 8.7s"
     },
     {
       "code": "F9",
@@ -76,7 +76,7 @@
       "code": "U3",
       "test": "all six pro/con boxes have the same size",
       "passed": true,
-      "detail": "['347x223']"
+      "detail": "['347x198']"
     },
     {
       "code": "U4",
@@ -94,44 +94,44 @@
       "code": "U6",
       "test": "submitted review shows a summary per aspect",
       "passed": true,
-      "detail": "5 summaries, first request 13.9s"
+      "detail": "5 summaries, first request 38.7s"
     }
   ],
   "latency": {
     "view_backend_ms": {
-      "2-9": 3.32,
-      "10-19": 3.27,
-      "20-36": 3.22
+      "2-9": 3.46,
+      "10-19": 3.32,
+      "20-36": 3.34
     },
     "view_page_s": {
-      "2-9": 3.47,
-      "10-19": 3.52,
-      "20-36": 3.33
+      "2-9": 3.46,
+      "10-19": 3.33,
+      "20-36": 3.32
     },
     "write_page_s": {
-      "first request, models are downloaded": 13.9,
+      "first request, models are downloaded": 38.7,
       "50-199 words": {
-        "mean": 9.6,
+        "mean": 10.4,
         "all": [
-          7.8,
-          9.8,
-          11.3
+          8.3,
+          9.9,
+          12.9
         ]
       },
       "200-499 words": {
-        "mean": 12.1,
+        "mean": 13.5,
         "all": [
-          13.3,
-          12.4,
-          10.5
+          13.9,
+          14.9,
+          11.8
         ]
       },
       "500-1000 words": {
-        "mean": 16.7,
+        "mean": 17.9,
         "all": [
-          13.9,
-          20.6,
-          15.5
+          16.5,
+          22.2,
+          15.0
         ]
       }
     }
