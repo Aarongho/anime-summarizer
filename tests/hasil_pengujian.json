@@ -1,0 +1,139 @@
+{
+  "functional": [
+    {
+      "code": "F1",
+      "test": "/health",
+      "passed": true,
+      "detail": "{'status': 'ok', 'n_anime': 174, 'live_models': True, 'version': None}"
+    },
+    {
+      "code": "F2",
+      "test": "all anime without a query",
+      "passed": true,
+      "detail": "174"
+    },
+    {
+      "code": "F3",
+      "test": "search by title and by ID",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "F4",
+      "test": "unknown title gives 0 results, unknown ID gives 404",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "F5",
+      "test": "detail has 3 aspects x 2 sides",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "F6",
+      "test": "summary exactly when a bucket has 3+ sentences",
+      "passed": true,
+      "detail": "1008 summaries, 36 not enough data"
+    },
+    {
+      "code": "F7",
+      "test": "too short or not English is rejected with a message",
+      "passed": true,
+      "detail": "Your review has 6 words. Please write at least 50 words so there is enough to analyse."
+    },
+    {
+      "code": "F8",
+      "test": "review gives ABSA labels and summaries, each about its own aspect",
+      "passed": true,
+      "detail": "['pro_storyline', 'pro_character', 'kontra_character', 'pro_graphics', 'kontra_graphics'], first request 8.8s"
+    },
+    {
+      "code": "F9",
+      "test": "same review gives the same result",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "F10",
+      "test": "review without a target aspect is handled",
+      "passed": true,
+      "detail": "{'pro_storyline': 0.5084, 'kontra_storyline': 0.0402, 'pro_character': 0.0419, 'kontra_character': 0.0068, 'pro_graphics': 0.0737, 'kontra_graphics': 0.0212}"
+    },
+    {
+      "code": "U1",
+      "test": "home page shows all anime",
+      "passed": true,
+      "detail": "174"
+    },
+    {
+      "code": "U2",
+      "test": "summaries on the page equal the backend",
+      "passed": true,
+      "detail": "15/15 anime"
+    },
+    {
+      "code": "U3",
+      "test": "all six pro/con boxes have the same size",
+      "passed": true,
+      "detail": "['347x223']"
+    },
+    {
+      "code": "U4",
+      "test": "navbar opens Write a Review with an English warning",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "U5",
+      "test": "short review shows how many words are missing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "code": "U6",
+      "test": "submitted review shows a summary per aspect",
+      "passed": true,
+      "detail": "5 summaries, first request 13.9s"
+    }
+  ],
+  "latency": {
+    "view_backend_ms": {
+      "2-9": 3.32,
+      "10-19": 3.27,
+      "20-36": 3.22
+    },
+    "view_page_s": {
+      "2-9": 3.47,
+      "10-19": 3.52,
+      "20-36": 3.33
+    },
+    "write_page_s": {
+      "first request, models are downloaded": 13.9,
+      "50-199 words": {
+        "mean": 9.6,
+        "all": [
+          7.8,
+          9.8,
+          11.3
+        ]
+      },
+      "200-499 words": {
+        "mean": 12.1,
+        "all": [
+          13.3,
+          12.4,
+          10.5
+        ]
+      },
+      "500-1000 words": {
+        "mean": 16.7,
+        "all": [
+          13.9,
+          20.6,
+          15.5
+        ]
+      }
+    }
+  }
+}

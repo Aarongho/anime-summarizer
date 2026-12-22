@@ -1,0 +1,10 @@
+streamlit==1.46.0
+fastapi==0.115.13
+uvicorn==0.54.0
+requests==2.34.2
+numpy<2
+onnxruntime==1.23.2
+ctranslate2==4.6.0
+tokenizers==0.20.3
+nltk==3.10.4
+langdetect==1.0.9

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Gambar 3.14 Arsitektur Teknis Deployment</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1620px; height: 772px; background: #fff; font-family: "Helvetica Neue", Arial, sans-serif; color: #1c2333; position: relative; overflow: hidden; }
+  .title { position: absolute; top: 2px; width: 100%; text-align: center; font: 700 38px Georgia, "Times New Roman", serif; }
+  .subtitle { position: absolute; top: 42px; width: 100%; text-align: center; font: italic 22px Georgia, "Times New Roman", serif; color: #3b4458; }
+  .env { position: absolute; left: 16px; top: 92px; width: 1588px; height: 668px; border: 2px solid #9aa4b5; border-radius: 22px; }
+  .group { position: absolute; left: 80px; top: 330px; width: 1384px; height: 292px; border: 2px solid #6f8fd8; background: #f5f8fe; border-radius: 18px; }
+  .pill { position: absolute; transform: translateX(-50%); background: #1f3566; color: #fff; font-weight: 700; font-size: 21px;
+          padding: 6px 22px; border-radius: 8px; white-space: nowrap; }
+  .box { position: absolute; border: 2px solid; border-radius: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .box svg { flex: 0 0 auto; width: 50px; height: 50px; }
+  .box h3 { font-size: 19px; font-weight: 700; margin-bottom: 5px; }
+  .box p { font-size: 15px; line-height: 1.32; color: #33405a; }
+  .blue   { background: #eef3ff; border-color: #6b87d6; }
+  .green  { background: #ebf7ee; border-color: #64ad77; }
+  .purple { background: #f2effc; border-color: #9585d9; }
+  .orange { background: #fff6e2; border-color: #e3a93a; }
+  .red    { background: #fdeeec; border-color: #e18376; }
+  .steel  { background: #eef4fb; border-color: #7398c8; }
+  .teal   { background: #e9f6f3; border-color: #5aa79a; }
+  .legend { position: absolute; left: 1130px; top: 636px; width: 314px; height: 112px; border: 2px dashed #a8b0bf; border-radius: 12px; background: #fafbfc; }
+  .legend h4 { text-align: center; font-size: 19px; margin-top: 10px; }
+  .legend .row { position: absolute; left: 22px; font-size: 16px; display: flex; align-items: center; gap: 14px; }
+  .lbl { position: absolute; font-size: 15px; font-style: italic; color: #2a3346; background: #fff; padding: 0 4px; white-space: nowrap; }
+  .lbl.in { background: #f5f8fe; }
+  svg.wires { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div class="title">Arsitektur Teknis Deployment</div>
+<div class="subtitle">Prototype ABSA dan Hybrid Summarization Ulasan Anime</div>
+
+<div class="env"></div>
+<div class="pill" style="left:810px; top:74px;">Deployment Environment</div>
+<div class="group"></div>
+<div class="pill" style="left:772px; top:314px;">Pipeline NLP di Backend</div>
+
+<!-- baris atas -->
+<div class="box blue" style="left:48px; top:118px; width:232px; height:120px;">
+  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2f4f96"/><circle cx="32" cy="25" r="10" fill="#fff"/><path d="M14 50c3-10 11-14 18-14s15 4 18 14" fill="#fff"/></svg>
+  <div><h3>Pengguna</h3><p>Input judul atau ID anime</p></div>
+</div>
+<div class="box green" style="left:386px; top:112px; width:284px; height:132px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3.2" stroke-linejoin="round"><rect x="5" y="9" width="54" height="36" rx="3"/><path d="M24 55h16M32 45v10"/><rect x="12" y="16" width="16" height="13" rx="1"/><path d="M34 18h18M34 24h18M12 36h40"/></svg>
+  <div><h3>Streamlit Frontend</h3><p>Form input, tombol analisis, kartu ringkasan, visualisasi output</p></div>
+</div>
+<div class="box purple" style="left:816px; top:112px; width:300px; height:134px;">
+  <div style="display:flex; gap:12px; align-items:center;">
+    <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="width:58px;height:58px"><path d="M18 40a12 12 0 0 1 1-24 16 16 0 0 1 30 4 10 10 0 0 1-1 20"/><circle cx="32" cy="38" r="7"/><path d="M32 27v4M32 45v4M21 38h4M39 38h4M24.5 30.5l3 3M36.5 42.5l3 3M24.5 45.5l3-3M36.5 33.5l3-3"/><text x="18" y="62" font-size="11" font-weight="700" fill="#25324a" stroke="none">API</text></svg>
+    <div><h3>FastAPI Backend</h3><p>Menerima request, mengatur inferensi, mengembalikan JSON response</p></div>
+  </div>
+</div>
+<div class="box orange" style="left:1300px; top:104px; width:280px; height:100px;">
+  <svg viewBox="0 0 64 64" fill="#f7cf74" stroke="#25324a" stroke-width="3"><ellipse cx="32" cy="12" rx="20" ry="7"/><path d="M12 12v40c0 4 9 7 20 7s20-3 20-7V12"/><path d="M12 25c0 4 9 7 20 7s20-3 20-7M12 38c0 4 9 7 20 7s20-3 20-7" fill="none"/></svg>
+  <div><h3>Data Source</h3><p>Jikan API atau dataset lokal hasil scraping</p></div>
+</div>
+<div class="box steel" style="left:1300px; top:218px; width:280px; height:104px;">
+  <svg viewBox="0 0 64 64" stroke="#25324a" stroke-width="3" stroke-linejoin="round"><path d="M6 16a4 4 0 0 1 4-4h15l6 7h23a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#9cc0ea"/><path d="M22 40l7 6 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+  <div><h3>Model Storage</h3><p>Google Drive (checkpoint RoBERTa, BERTSum, BART)</p></div>
+</div>
+
+<!-- pipeline baris 1 -->
+<div class="box orange" style="left:110px; top:352px; width:250px; height:108px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M44 6L30 30"/><path d="M22 28l16 9-6 20c-8-2-17-8-22-16z" fill="#7aa0e6"/><path d="M16 42l8 4M20 36l10 6"/></svg>
+  <div><h3>Preprocessing</h3><p>cleaning, language filter, sentence tokenize</p></div>
+</div>
+<div class="box green" style="left:410px; top:352px; width:236px; height:108px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10c-6-4-14 0-14 7-7 1-10 9-6 15-4 5-1 13 6 14 1 7 9 10 14 6zM34 10c6-4 14 0 14 7 7 1 10 9 6 15 4 5 1 13-6 14-1 7-9 10-14 6z"/><path d="M30 10v46M34 10v46M20 26h10M44 26H34M22 40h8M42 40h-8"/></svg>
+  <div><h3>RoBERTa ABSA</h3><p>Linear 768 → 6 + sigmoid</p></div>
+</div>
+<div class="box purple" style="left:700px; top:352px; width:236px; height:108px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3"><rect x="10" y="10" width="44" height="44" rx="3"/><path d="M10 25h44M10 39h44M25 10v44M39 10v44"/></svg>
+  <div><h3>Bucket Processor</h3><p>6 aspect-sentiment buckets</p></div>
+</div>
+<div class="box red" style="left:1010px; top:352px; width:222px; height:108px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linejoin="round"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12M22 28h22M22 36h22M22 44h16"/></svg>
+  <div><h3>BERTSum</h3><p>Top-K kalimat penting</p></div>
+</div>
+
+<!-- pipeline baris 2 -->
+<div class="box teal" style="left:460px; top:500px; width:202px; height:104px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linejoin="round"><rect x="18" y="6" width="36" height="44" rx="3"/><path d="M12 14v42h34" /><path d="M26 18h20M26 26h20M26 34h14"/></svg>
+  <div><h3>BART</h3><p>abstractive summary</p></div>
+</div>
+<div class="box purple" style="left:730px; top:500px; width:244px; height:104px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12M28 30l-6 7 6 7M38 30l6 7-6 7"/></svg>
+  <div><h3>Post-processing</h3><p>format JSON response</p></div>
+</div>
+<div class="box green" style="left:1130px; top:496px; width:306px; height:112px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 56h50M14 56V40h8v16M28 56V30h8v26M42 56V20h8v36"/><path d="M12 30L28 18l10 6 16-14"/></svg>
+  <div><h3>Streamlit Output</h3><p>Ringkasan pro/kontra per aspek, rincian opini, dan chart sederhana</p></div>
+</div>
+
+<!-- hosting & legend -->
+<div class="box orange" style="left:84px; top:636px; width:330px; height:112px;">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#25324a" stroke-width="3" stroke-linejoin="round"><rect x="8" y="8" width="48" height="14" rx="3"/><rect x="8" y="26" width="48" height="14" rx="3"/><rect x="8" y="44" width="48" height="14" rx="3"/><path d="M15 15h2M15 33h2M15 51h2M36 15h14M36 33h14M36 51h14"/></svg>
+  <div><h3>Hosting</h3><p>Streamlit Community Cloud, di-deploy langsung dari repositori GitHub</p></div>
+</div>
+<div class="legend">
+  <h4>Legend</h4>
+  <div class="row" style="top:42px;"><svg width="110" height="14"><line x1="0" y1="7" x2="98" y2="7" stroke="#1c2333" stroke-width="2.4"/><path d="M96 1l12 6-12 6z" fill="#1c2333"/></svg>data/request flow</div>
+  <div class="row" style="top:74px;"><svg width="110" height="14"><line x1="0" y1="7" x2="98" y2="7" stroke="#1c2333" stroke-width="2.4" stroke-dasharray="9 6"/><path d="M96 1l12 6-12 6z" fill="#1c2333"/></svg>response/load flow</div>
+</div>
+
+<!-- kabel & panah -->
+<svg class="wires" width="1620" height="772">
+  <defs>
+    <marker id="a" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0 0L12 6 0 12z" fill="#1c2333"/>
+    </marker>
+  </defs>
+  <g stroke="#1c2333" stroke-width="2.4" fill="none" marker-end="url(#a)">
+    <path d="M280 178H384"/>
+    <path d="M670 160H814"/>
+    <path d="M1116 140L1298 134"/>
+    <path d="M1298 184L1118 190"/>
+    <path d="M880 246V290H236V350"/>
+    <path d="M360 406H408"/>
+    <path d="M646 406H698"/>
+    <path d="M936 406H1008"/>
+    <path d="M1121 460V479H561V498"/>
+    <path d="M662 552H728"/>
+    <path d="M974 552H1128"/>
+  </g>
+  <g stroke="#1c2333" stroke-width="2.4" fill="none" stroke-dasharray="9 6" marker-end="url(#a)">
+    <path d="M814 214H672"/>
+    <path d="M1116 228L1298 266"/>
+    <path d="M966 500V248"/>
+  </g>
+</svg>
+<div class="lbl" style="left:311px; top:152px;">input</div>
+<div class="lbl" style="left:690px; top:134px;">HTTP request</div>
+<div class="lbl" style="left:686px; top:220px;">JSON response</div>
+<div class="lbl" style="left:1156px; top:112px;">fetch reviews</div>
+<div class="lbl" style="left:1166px; top:192px;">review data</div>
+<div class="lbl" style="left:1150px; top:254px;">load checkpoint</div>
+<div class="lbl" style="left:500px; top:266px;">run NLP pipeline</div>
+<div class="lbl" style="left:978px; top:280px;">response to API</div>
+<div class="lbl in" style="left:1024px; top:526px;">JSON</div>
+</body>
+</html>

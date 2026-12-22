@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+data/raw/
+.omc/
+**/.omc/
+tests/__pycache__/
+.venv/
+models/
+*.tar
+models_src/
+.venv-app/
