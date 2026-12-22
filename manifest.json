@@ -1,0 +1,114 @@
+{
+ "absa.onnx": [
+  {
+   "file": "absa.onnx.00",
+   "sha256": "4a31bc556f2424c8f3e0d08227fe4ea59146e77b4f6cfad3a871c3eb3136b7b8"
+  },
+  {
+   "file": "absa.onnx.01",
+   "sha256": "2d9b490497328de5739350236e98a109cd830beb09b678c96b2b29cc9616c707"
+  },
+  {
+   "file": "absa.onnx.02",
+   "sha256": "f86f19d6ecf6537461cc7ba412637ce49397d17a4ce7ff03552e76f2673e6a6c"
+  }
+ ],
+ "absa_tokenizer.json": [
+  {
+   "file": "absa_tokenizer.json.00",
+   "sha256": "727009a8214ddfa5af1deedf1006d4d06e8e51e54aa5f03566263d4e19bfcdce"
+  }
+ ],
+ "bart/config.json": [
+  {
+   "file": "bart__config.json.00",
+   "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+  }
+ ],
+ "bart/model.bin": [
+  {
+   "file": "bart__model.bin.00",
+   "sha256": "cb56f031d88c4c7be3a9cbbadbbe795e8b762a8e23ffe7975cb855d68dfbdc74"
+  },
+  {
+   "file": "bart__model.bin.01",
+   "sha256": "894e635b451cc0636a0d72336be19c97c7dfa7552cd476fec3786fbf8b6874a0"
+  },
+  {
+   "file": "bart__model.bin.02",
+   "sha256": "1f1f54bffd0a34d4483eec7cb7afd5fe86c182e4c182bbaf745299e23591a628"
+  },
+  {
+   "file": "bart__model.bin.03",
+   "sha256": "594722b3410a4c05ec015345ddf103325d5fdef2ad56cc029c98fab5c77c0775"
+  },
+  {
+   "file": "bart__model.bin.04",
+   "sha256": "e5213684130b165dd535566de1a33a1b624a425984fc5941b65846391e55ecb9"
+  },
+  {
+   "file": "bart__model.bin.05",
+   "sha256": "547294dd5c080601a52c74697035e26a836f72cba654913a70bb957940ea699a"
+  },
+  {
+   "file": "bart__model.bin.06",
+   "sha256": "eb231cfd32e5da7c58a3b2dcf5708e094e71042ec7d12f8f3446793cc772ea4b"
+  },
+  {
+   "file": "bart__model.bin.07",
+   "sha256": "754b7d92979847cdd36591b534ea559faf4f3f87b316902046561a8afc3ad285"
+  },
+  {
+   "file": "bart__model.bin.08",
+   "sha256": "9d0ba0e5b987f037f9635c0048ed1a69531ea731655e49b9f7cd8eb1186ceb72"
+  }
+ ],
+ "bart/shared_vocabulary.json": [
+  {
+   "file": "bart__shared_vocabulary.json.00",
+   "sha256": "18fbdb079653540a2828a9af750f6eea3164cac546cff04a9c1ee03b87c3db5b"
+  }
+ ],
+ "bart_tokenizer.json": [
+  {
+   "file": "bart_tokenizer.json.00",
+   "sha256": "93f8057d63d5c9940810b86a78ea0560ee6c1222ad855f1eddb2b8ea4a28334f"
+  }
+ ],
+ "bertsum.onnx": [
+  {
+   "file": "bertsum.onnx.00",
+   "sha256": "15d71265ec124cdc8e7d9ac7be002a87ca18d9905b5c68660383c2b9017629f0"
+  },
+  {
+   "file": "bertsum.onnx.01",
+   "sha256": "ed59eeb6d2bc771c1c59644a844f7019d84e40445ee12ea49ac27a29c7a1a3cf"
+  },
+  {
+   "file": "bertsum.onnx.02",
+   "sha256": "71ece5dcd41a997fac2d2e707d0936dbaf6287c71794996a0ddb325985035df2"
+  }
+ ],
+ "bertsum_tokenizer.json": [
+  {
+   "file": "bertsum_tokenizer.json.00",
+   "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  }
+ ],
+ "minilm.onnx": [
+  {
+   "file": "minilm.onnx.00",
+   "sha256": "5fa7655e035cba16c40245ec624551ff1444b18becd0161eb235dfd95fc69a53"
+  },
+  {
+   "file": "minilm.onnx.01",
+   "sha256": "89369e3bb5e0037499ad3cc61b00ee3692886f954674c8ab87187f9c3ab983a5"
+  }
+ ],
+ "minilm_tokenizer.json": [
+  {
+   "file": "minilm_tokenizer.json.00",
+   "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+  }
+ ]
+}
