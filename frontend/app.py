@@ -125,6 +125,14 @@ def navbar(page):
                      use_container_width=True, on_click=go, kwargs={"page": "write"})
 
 
+def sources(s):
+    """Collapsible list of the review sentences behind one summary."""
+    if not s["sources"]:
+        return ""
+    items = "".join(f"<li>{esc(x)}</li>" for x in s["sources"])
+    return f'<details class="sources"><summary>Source sentences ({len(s["sources"])})</summary><ul>{items}</ul></details>'
+
+
 def glance(aspects):
     """One line per aspect: share of opinion sentences that are positive."""
     items = []
@@ -148,7 +156,7 @@ def aspect_cards(aspects, empty_text, count_text):
             s = asp[side]
             body = f'<p class="txt">{esc(s["summary"])}</p>' if s["summary"] else f'<p class="txt na">{esc(empty_text(s))}</p>'
             boxes.append(f'<div class="box {side}"><div class="lbl"><span class="sign">{sign}</span>{label}</div>{body}'
-                         f'<div class="n">{esc(count_text(s))}</div></div>')
+                         f'<div class="n">{esc(count_text(s))}</div>{sources(s)}</div>')
         p, k = asp["pro"]["n_sent"], asp["kontra"]["n_sent"]
         if p + k:
             pct = round(100 * p / (p + k))
@@ -158,17 +166,6 @@ def aspect_cards(aspects, empty_text, count_text):
             bar = '<div class="bar none"></div><div class="barlbl"><span>No opinions found</span></div>'
         cards.append(f'<section class="card"><h3>{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
     md(f'<div class="cards">{"".join(cards)}</div>')
-
-
-def source_sentences(aspects):
-    with st.expander("Show the sentences behind these summaries"):
-        for col, (key, name) in zip(st.columns(3, gap="medium"), ASPECTS.items()):
-            parts = [f"<h4>{name}</h4>"]
-            for side, (label, sign) in SIDES.items():
-                src = aspects[key][side]["sources"]
-                parts.append(f'<div class="lbl {side}"><span class="sign">{sign}</span>{label}</div>')
-                parts += [f'<p class="src {side}">{esc(s)}</p>' for s in src] or ['<p class="src none">No sentences.</p>']
-            col.markdown("".join(parts), unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ View Reviews
@@ -232,7 +229,6 @@ def detail(aid):
     glance(a["aspects"])
     aspect_cards(a["aspects"], lambda s: "Not enough data: fewer than 3 opinion sentences.",
                  lambda s: f'From {s["n_sent"]} sentence{"s" * (s["n_sent"] != 1)}')
-    source_sentences(a["aspects"])
     md('<p class="note">Summaries are generated automatically by RoBERTa, BERTSum, and a fine-tuned BART model, so they may contain mistakes.</p>')
 
 
@@ -298,7 +294,6 @@ def write():
                  lambda s: "Mentioned, but no single sentence was clear enough to summarize." if s["status"] == "no sentence"
                  else "Not mentioned in your review.",
                  lambda s: f'From {s["n_sent"]} sentence{"s" * (s["n_sent"] != 1)}' if s["n_sent"] else "—")
-    source_sentences(r["aspects"])
     md('<p class="note">Your review is only used to create this summary. It is not saved. '
        'Summaries are generated automatically and may contain mistakes.</p>')
 
