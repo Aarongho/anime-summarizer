@@ -106,12 +106,7 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
 .sources summary { list-style:none; } .sources summary::-webkit-details-marker { display:none; }
 .sources summary::after { content:"+"; float:right; } .sources[open] summary::after { content:"−"; }
 .sign .ic { width:15px; height:15px; }
-/* search: a Go button inside the field instead of the "Press Enter to apply" hint */
-[data-testid="InputInstructions"] { display:none; }
-.st-key-searchbox { position:relative; gap:0 !important; }
-.st-key-searchbox input { padding-right:62px; }
-.st-key-search { position:absolute; right:5px; bottom:5px; width:auto !important; z-index:1; }
-.st-key-search button { min-height:0; height:30px; padding:0 14px; border-radius:7px; }
+[data-testid="InputInstructions"] { display:none; }   /* "Press Enter to apply": not needed, the search follows the typing */
 .st-key-link-clear, .st-key-link-clear .stButton { width:100% !important; display:flex; justify-content:flex-end; }
 /* a transparent button covering a card or the brand (see clickable() in app.py) */
 [class*="st-key-click-"] { position:relative; gap:0 !important; }

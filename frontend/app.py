@@ -96,7 +96,8 @@ def backend_url(version):
     raise RuntimeError("the FastAPI backend did not start")
 
 
-API_URL = backend_url(_backend_version())
+with st.empty():     # a fixed place for the spinner; without it the page shifts afterwards and the search field loses focus
+    API_URL = backend_url(_backend_version())
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -179,6 +180,8 @@ def run_js(code, n):
 
 # Added to the page itself, because a listener made in the iframe dies with it.
 # popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
+# search: a short pause in typing presses Enter for the user, so results follow the text; the letters of one search share a
+# single history entry, so that Back does not go through them one by one.
 # fit: a synopsis with at most two hidden lines is shown whole, without Read more; measured again when the page or width changes.
 # input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
 PAGE_JS = """const d = window.parent.document;
@@ -186,6 +189,17 @@ if (!d.getElementById('ani-js')) {
   const s = d.createElement('script'); s.id = 'ani-js';
   s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
     addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });
+    let typing;
+    addEventListener('input', e => {
+      if (!e.target.closest('.st-key-q')) return;
+      clearTimeout(typing);
+      typing = setTimeout(() => ['keydown', 'keypress', 'keyup'].forEach(k => e.target.dispatchEvent(
+        new KeyboardEvent(k, {key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13, bubbles: true}))), 200);
+    });
+    const push = history.pushState.bind(history), searching = u => {
+      const x = new URL(u, location).searchParams; return x.has('q') && !x.has('anime') && !x.has('page'); };
+    history.pushState = (state, title, url) =>
+      (searching(location.href) && searching(url) ? history.replaceState.bind(history) : push)(state, title, url);
     const fit = () => document.querySelectorAll('details.syn:not([open])').forEach(d => {
       const p = d.querySelector('p');
       d.removeAttribute('data-fit');
@@ -269,9 +283,7 @@ def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
     c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
-    with c1.container(key="searchbox"):
-        q = st.text_input("Search anime", key="q", on_change=update_list, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
-        st.button("Go", key="search", type="primary")     # clicking it leaves the field, which applies the text like Enter does
+    q = c1.text_input("Search anime", key="q", on_change=update_list, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
     all_genres, all_years = options()
     genres = c2.multiselect("Genre", all_genres, placeholder="All genres", key="genres", on_change=update_list)
     year = c3.selectbox("Year", all_years, key="year", on_change=update_list)
@@ -408,14 +420,21 @@ def write():
 try:
     if "shown" not in st.session_state:
         load_url()
-    for k in ("q", "genres", "year", "sort", "editor"):   # Streamlit forgets widgets of a page that is not shown
-        if k in st.session_state:
-            st.session_state[k] = st.session_state[k]
     aid, page = st.query_params.get("anime"), st.query_params.get("page")
-    navbar("write" if page == "write" else "view")
-    if page == "write":
+    shown = "write" if page == "write" else "anime" if aid and aid.isdecimal() else "home"
+    # Streamlit forgets widgets of a page that is not shown. Those of the current page are left alone, or a slow answer
+    # would overwrite what the user typed in the meantime.
+    if shown != "home" or st.session_state.get("last_page") != shown:
+        for k in ("q", "genres", "year", "sort", "editor"):
+            if k in st.session_state:
+                st.session_state[k] = st.session_state[k]
+    elif "editor" in st.session_state:
+        st.session_state.editor = st.session_state.editor
+    st.session_state.last_page = shown
+    navbar("write" if shown == "write" else "view")
+    if shown == "write":
         write()
-    elif aid and aid.isdecimal():
+    elif shown == "anime":
         detail(int(aid))
     else:
         home()
