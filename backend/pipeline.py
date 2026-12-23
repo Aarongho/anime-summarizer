@@ -190,7 +190,16 @@ def available():
     return not _missing() or bool(MODEL_URL)
 
 
+_fetch_lock = threading.Lock()
+
+
 def fetch_models():
+    """One download at a time: the one at startup and the one of the first review must not write the same file."""
+    with _fetch_lock:
+        _fetch_models()
+
+
+def _fetch_models():
     """Download the missing files in parts and check every part against the SHA-256 in the manifest."""
     if not _missing():
         return

@@ -7,6 +7,7 @@ Two sources of summaries:
 Run:  uvicorn backend.main:app --port 8000
 """
 import json
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -20,6 +21,17 @@ BY_ID = {a["anime_id"]: a for a in ANIME}
 ASPECTS = ["storyline", "character", "graphics"]
 
 app = FastAPI(title="Anime Review Summarizer API", version="2.0")
+
+
+def prefetch():
+    """Download the models in the background, so that the first review does not have to wait for it."""
+    try:
+        pipeline.fetch_models()
+    except (OSError, RuntimeError) as e:                # tried again by the first review
+        print(f"model prefetch failed: {type(e).__name__}: {e}", flush=True)
+
+
+threading.Thread(target=prefetch, daemon=True).start()
 
 
 class Review(BaseModel):

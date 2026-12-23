@@ -83,7 +83,13 @@ if len(sys.argv) > 1:                                    # user interface, local
         pg.goto(base + "/"); pg.wait_for_timeout(3000)
         f = pg.frame_locator("iframe[title='streamlitApp']") if pg.locator("iframe[title='streamlitApp']").count() else pg
         f.locator(".poster").first.wait_for(timeout=T)
-        check("U1", "home page shows all anime", f.locator(".poster").count() == 174, f.locator(".poster").count())
+        first_page = f.locator(".poster").count()
+        while f.get_by_role("button", name=re.compile("Load more")).count():
+            n0 = f.locator(".poster").count()
+            f.get_by_role("button", name=re.compile("Load more")).click()
+            f.locator(".poster").nth(n0).wait_for(timeout=T)
+        check("U1", "home page shows 30 anime, Load more reaches all", first_page == 30 and f.locator(".poster").count() == 174,
+              f"{first_page} -> {f.locator('.poster').count()}")
         latency["view_page_s"], same = {}, 0
         for g, (lo, hi) in groups.items():
             ts = []
@@ -96,6 +102,20 @@ if len(sys.argv) > 1:                                    # user interface, local
         check("U2", "summaries on the page equal the backend", same == 15, f"{same}/15 anime")
         size = f.locator(".cards .box").evaluate_all("b => [...new Set(b.map(e => e.offsetWidth + 'x' + e.offsetHeight))]")
         check("U3", "all six pro/con boxes have the same size", len(size) == 1, size)
+        pg.goto(base + "/"); f.locator(".poster").first.wait_for(timeout=T)
+        f.get_by_role("button", name=re.compile("Load more")).click(); f.locator(".poster").nth(30).wait_for(timeout=T)
+        pg.evaluate("window.sameSession = 1")
+        f.locator(".poster").nth(40).click(force=True); f.locator(".cards .box").nth(5).wait_for(timeout=T)
+        f.get_by_role("button", name="Back to all anime").click(); f.locator(".poster").nth(30).wait_for(timeout=T)
+        check("U7", "opening an anime and going back keeps the list, without a reload", pg.evaluate("window.sameSession") == 1)
+        search = f.get_by_label("Search anime"); search.fill("horimiya"); search.press("Enter")
+        f.get_by_text("Clear search").wait_for(timeout=T)
+        f.locator(".poster").first.click(force=True); f.locator(".cards .box").nth(5).wait_for(timeout=T)
+        pg.go_back(); f.locator(".poster").first.wait_for(timeout=T)
+        check("U8", "browser Back after a search returns to the results, without a reload",
+              search.input_value() == "horimiya" and f.locator(".cards .box").count() == 0 and pg.evaluate("window.sameSession") == 1)
+        pg.goto(base + "/?anime=%C2%B2"); f.locator(".poster").first.wait_for(timeout=T)
+        check("U9", "an invalid anime address shows the home page", f.locator("[data-testid=stException]").count() == 0)
         f.get_by_role("button", name="Write a Review").click(); f.get_by_label("Your review").wait_for(timeout=T)
         check("U4", "navbar opens Write a Review with an English warning", f.get_by_text("English only.").count() == 1)
         f.get_by_label("Your review").fill("Too short."); f.get_by_role("button", name="Submit Review").click()
