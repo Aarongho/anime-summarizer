@@ -121,6 +121,8 @@ def icon(name):
 
 def go(**params):
     """Change page inside the running session (no browser reload), starting at the top."""
+    if not params and st.session_state.get("q"):         # the list keeps its search
+        params = {"q": st.session_state.q}
     st.query_params.from_dict(params)                    # one history entry, so Back works in one press
     st.session_state.to_top = st.session_state.get("to_top", 0) + 1
 
@@ -137,9 +139,14 @@ def run_js(code, n):
     components.html(f"<script>/* {n} */ {code}</script>", height=0)
 
 
-# Streamlit changes the address on navigation but does not rerun when the browser goes back or forward
-ON_BACK = ("const w = window.parent; if (!w.aniBack) { w.aniBack = true; "
-           "w.addEventListener('popstate', new w.Function('location.reload()')); }")
+# Streamlit does not rerun when the browser goes back or forward. A hidden button is pressed instead of reloading the page,
+# so filters and the draft are kept. The script is added to the page itself: a listener made in the iframe dies with it.
+ON_BACK = """const d = window.parent.document;
+if (!d.getElementById('ani-back')) {
+  const s = d.createElement('script'); s.id = 'ani-back';
+  s.textContent = "addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50))";
+  d.head.appendChild(s);
+}"""
 
 
 def navbar(page):
@@ -199,20 +206,27 @@ def aspect_cards(aspects, empty_text, count_text):
 
 
 # ------------------------------------------------------------------ View Reviews
+def clear_search():
+    st.session_state.q = ""
+    go()
+
+
+def sync():
+    """After Back or Forward the address decides which page and which search is shown."""
+    if not {"anime", "page"} & set(st.query_params):
+        st.session_state.q = st.query_params.get("q", "")
+
+
 def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
     st.session_state.setdefault("q", st.query_params.get("q", ""))
     c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
-    q = c1.text_input("Search anime", key="q", placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
+    q = c1.text_input("Search anime", key="q", on_change=go, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
     everything = api("/anime", q="")["results"]
     genres = c2.multiselect("Genre", sorted({g for a in everything for g in a.get("genres") or []}), placeholder="All genres", key="genres")
     year = c3.selectbox("Year", ["All years", *sorted({a["year"] for a in everything if a.get("year")}, reverse=True)], key="year")
     sort = c4.selectbox("Sort by", list(SORTS), key="sort")
-    if q:
-        st.query_params["q"] = q
-    else:
-        st.query_params.pop("q", None)
     items = api("/anime", q=q)["results"]
     items = [a for a in items if set(genres) <= set(a.get("genres") or []) and year in ("All years", a.get("year"))]
     key, rev = SORTS[sort]
@@ -223,7 +237,7 @@ def home():
     if q:
         a, b = st.columns([5, 1.4], vertical_alignment="center")
         a.markdown(f'<div class="count"><b>{len(items)}</b> result{"s" * (len(items) != 1)} for “{esc(q)}”</div>', unsafe_allow_html=True)
-        b.button("Clear search", key="link-clear", on_click=lambda: st.session_state.update(q=""))
+        b.button("Clear search", key="link-clear", on_click=clear_search)
     else:
         md(f'<div class="count"><b>{len(items)}</b> anime · select one to read its summary</div>')
     if not items:
@@ -342,10 +356,11 @@ try:
     navbar("write" if page == "write" else "view")
     if page == "write":
         write()
-    elif aid and aid.isdigit():
+    elif aid and aid.isdecimal():
         detail(int(aid))
     else:
         home()
+    st.button("Sync page with address", key="sync", on_click=sync)      # hidden, pressed by ON_BACK
     run_js(ON_BACK, 0)
     if st.session_state.get("to_top"):
         run_js("window.parent.document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)", st.session_state.to_top)
