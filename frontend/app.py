@@ -8,6 +8,7 @@ API_URL is not set the backend (backend/main.py) is started in a background thre
 
 Run:  streamlit run frontend/app.py
 """
+import base64
 import hashlib
 import html
 import os
@@ -35,7 +36,7 @@ EXAMPLE = ("I went into this show expecting a simple school romance and came out
            "almost no attention and most of them are forgettable. The backgrounds are gorgeous and the lighting in the night "
            "scenes is beautiful, but the animation becomes stiff in the second half and some faces look strange in wide shots.")
 
-st.set_page_config(page_title="AniReview", page_icon="🎬", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="AniReview", page_icon=str(Path(__file__).parent / "assets" / "favicon.png"), layout="wide", initial_sidebar_state="collapsed")
 st.markdown(f"<style>{(Path(__file__).parent / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 
@@ -116,10 +117,17 @@ def go(**params):
     st.query_params.update(params)
 
 
+LOGO = "data:image/svg+xml;base64," + base64.b64encode((Path(__file__).parent / "assets" / "logo.svg").read_bytes()).decode()
+
+
+def icon(name):
+    return f'<span class="ic ic-{name}" aria-hidden="true"></span>'
+
+
 def navbar(page):
     with st.container(key="navbar"):
         brand, view, write = st.columns([5, 1.25, 1.25], vertical_alignment="center")
-        brand.markdown('<a class="brand" href="./" target="_self">🎬 ANIREVIEW</a>', unsafe_allow_html=True)
+        brand.markdown(f'<a class="brand" href="./" target="_self"><img src="{LOGO}" alt="">ANIREVIEW</a>', unsafe_allow_html=True)
         view.button("View Reviews", key="nav_view", type="primary" if page == "view" else "secondary",
                     use_container_width=True, on_click=go)
         write.button("Write a Review", key="nav_write", type="primary" if page == "write" else "secondary",
@@ -144,7 +152,7 @@ def glance(aspects):
             value, bar = f"<b>{pct}%</b> positive", f'<div class="bar"><i style="width:{pct}%"></i></div>'
         else:
             value, bar = "No opinions", '<div class="bar none"></div>'
-        items.append(f'<div class="item"><div class="top"><span>{name}</span><span>{value}</span></div>{bar}</div>')
+        items.append(f'<div class="item"><div class="top"><span class="name">{icon(key)}{name}</span><span>{value}</span></div>{bar}</div>')
     md(f'<div class="glance"><div class="head">At a glance · share of positive opinion sentences</div><div class="items">{"".join(items)}</div></div>')
 
 
@@ -156,7 +164,7 @@ def aspect_cards(aspects, empty_text, count_text):
         for side, (label, sign) in SIDES.items():
             s = asp[side]
             body = f'<p class="txt">{esc(s["summary"])}</p>' if s["summary"] else f'<p class="txt na">{esc(empty_text(s))}</p>'
-            boxes.append(f'<div class="box {side}"><div class="lbl"><span class="sign">{sign}</span>{label}</div>{body}'
+            boxes.append(f'<div class="box {side}"><div class="lbl"><span class="sign">{icon(side)}</span>{label}</div>{body}'
                          f'<div class="n">{esc(count_text(s))}</div>{sources(s)}</div>')
         p, k = asp["pro"]["n_sent"], asp["kontra"]["n_sent"]
         if p + k:
@@ -165,7 +173,7 @@ def aspect_cards(aspects, empty_text, count_text):
                    f'<div class="barlbl"><span>{pct}% positive sentences</span><span>{100 - pct}% negative</span></div>')
         else:
             bar = '<div class="bar none"></div><div class="barlbl"><span>No opinions found</span></div>'
-        cards.append(f'<section class="card"><h3>{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
+        cards.append(f'<section class="card"><h3>{icon(key)}{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
     md(f'<div class="cards">{"".join(cards)}</div>')
 
 
@@ -203,7 +211,7 @@ def home():
     shown = st.session_state.shown
     for a in items[:shown]:
         sub = " · ".join(str(x) for x in [a.get("year"), a.get("type"), f'{a["n_reviews"]} reviews'] if x)
-        score = f'<div class="score">★ {a["score"]:.2f}</div>' if a.get("score") else ""
+        score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
         img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
         cards.append(f'<a class="poster" href="?anime={a["anime_id"]}" target="_self"><div class="frame">{img}{score}</div>'
                      f'<div class="title">{esc(a["title"])}</div><div class="sub">{esc(sub)}</div></a>')
@@ -215,17 +223,19 @@ def home():
 
 
 def detail(aid):
-    md('<a class="link" href="./" target="_self">‹ Back to all anime</a>')
+    md(f'<a class="link" href="./" target="_self">{icon("back")} Back to all anime</a>')
     a = api(f"/anime/{aid}")
     if a is None:
         md('<div class="empty"><b>This anime is not in our data.</b><br>Go back and choose one from the list.</div>')
         return
-    facts = [f'★ {a["score"]:.2f} on MyAnimeList' if a.get("score") else None, a.get("year"), a.get("type"),
+    facts = [f'{a["score"]:.2f} on MyAnimeList' if a.get("score") else None, a.get("year"), a.get("type"),
              f'{a["episodes"]} episodes' if a.get("episodes") else None, *(a.get("genres") or [])]
-    chips = "".join(f'<span class="chip">{esc(x)}</span>' for x in facts if x)
+    chips = "".join(f'<span class="chip">{esc(x)}</span>' for x in facts[1:] if x)
+    if facts[0]:
+        chips = f'<span class="chip">{icon("star")} {esc(facts[0])}</span>' + chips
     en = f'<div class="en">{esc(a["title_english"])}</div>' if a.get("title_english") and a["title_english"] != a["title"] else ""
     img = esc(a.get("image") or "")
-    mal = f'<a class="mal" href="{esc(a["url"])}" target="_blank" rel="noopener">Open on MyAnimeList ↗</a>' if a.get("url") else ""
+    mal = f'<a class="mal" href="{esc(a["url"])}" target="_blank" rel="noopener">Open on MyAnimeList {icon("external")}</a>' if a.get("url") else ""
     md(f'<div class="hero"><img src="{img}" alt=""><div><h1>{esc(a["title"])}</h1>{en}<div class="chips">{chips}</div>'
        f'<p>Summarized from <b>{a["n_reviews"]} reviews</b>.</p>{mal}</div></div>')
     glance(a["aspects"])
