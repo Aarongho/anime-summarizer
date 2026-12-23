@@ -39,7 +39,7 @@ def analyze(text):
     t = time.perf_counter(); r = client.post("/analyze", json={"text": text}); return r, time.perf_counter() - t
 
 
-# ---------------------------------------------------------------- View Reviews (backend)
+# ---------------------------------------------------------------- Browse Anime (backend)
 r = client.get("/health"); check("F1", "/health", r.json()["status"] == "ok" and r.json()["n_anime"] == 174, r.json())
 r = client.get("/anime"); check("F2", "all anime without a query", r.json()["count"] == len(ANIME), r.json()["count"])
 r = client.get("/anime", params={"q": "horimiya"}); r2 = client.get("/anime", params={"q": "42897"})
@@ -52,7 +52,7 @@ b = [a["aspects"][x][s] for a in ANIME for x in ASPECTS for s in SIDES]; ok = [x
 check("F6", "summary exactly when a bucket has 3+ sentences", all((x["status"] == "ok") == (x["n_sent"] >= 3) for x in b) and all((x["summary"] or "").strip() for x in ok),
       f"{len(ok)} summaries, {len(b) - len(ok)} not enough data")
 
-# ---------------------------------------------------------------- Write a Review (backend, live models)
+# ---------------------------------------------------------------- Try Your Own Review (backend, live models)
 short, _ = analyze("Great show with a good story."); foreign, _ = analyze(SPANISH)
 check("F7", "too short or not English is rejected with a message", short.status_code == foreign.status_code == 422 and "English" in foreign.json()["detail"], short.json()["detail"])
 first, t_first = analyze(EXAMPLE); live = first.json()
@@ -127,15 +127,15 @@ if len(sys.argv) > 1:                                    # user interface, local
         check("U11", "Read more only appears when the synopsis does not fit", shown == [False, True], shown)
         pg.goto(base + "/?anime=%C2%B2"); f.locator(".poster").first.wait_for(timeout=T)
         check("U9", "an invalid anime address shows the home page", f.locator("[data-testid=stException]").count() == 0)
-        f.get_by_role("button", name="Write a Review").click(); f.get_by_label("Your review").wait_for(timeout=T)
-        check("U4", "navbar opens Write a Review with an English warning", f.get_by_text("English only.").count() == 1)
-        f.get_by_label("Your review").fill("Too short."); f.get_by_role("button", name="Submit Review").click()
+        f.get_by_role("button", name="Try Your Own Review").click(); f.get_by_label("Your review").wait_for(timeout=T)
+        check("U4", "navbar opens Try Your Own Review with an English warning", f.get_by_text("English only.").count() == 1)
+        f.get_by_label("Your review").fill("Too short."); f.get_by_role("button", name="Summarize").click()
         f.get_by_text("Please add at least 48 more").wait_for(timeout=T); check("U5", "short review shows how many words are missing", True)
         f.get_by_role("button", name="Use an example").click(); pg.wait_for_timeout(2500)
 
         def submit():
             """Seconds from the click until the new result is shown (the spinner appears and disappears)."""
-            t = time.perf_counter(); f.get_by_role("button", name="Submit Review").click(); spin = f.get_by_text("Reading your review")
+            t = time.perf_counter(); f.get_by_role("button", name="Summarize").click(); spin = f.get_by_text("Reading your review")
             spin.wait_for(timeout=T); spin.wait_for(state="hidden", timeout=600_000)
             f.get_by_text(re.compile("Done. We found|found no clear opinion")).wait_for(timeout=T)
             return round(time.perf_counter() - t, 1)

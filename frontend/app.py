@@ -1,7 +1,7 @@
 """Streamlit frontend (Tabel 3.21), in English.
 
-View Reviews   : search + poster grid, then one page per anime with pro/con summaries for each aspect.
-Write a Review : the user writes an English review; the backend runs ABSA + hybrid summarization on it live.
+Browse Anime        : search + poster grid, then one page per anime with pro/con summaries for each aspect.
+Try Your Own Review : the user writes an English review; the backend runs ABSA + hybrid summarization on it live.
 
 All data comes from the FastAPI backend over HTTP (3.10.3). Streamlit Community Cloud runs a single process, so when
 API_URL is not set the backend (backend/main.py) is started in a background thread on 127.0.0.1:8000.
@@ -210,12 +210,12 @@ DRAFT_JS = """setTimeout(() => {
 
 def navbar(page):
     with st.container(key="navbar"):
-        brand, view, write = st.columns([5, 1.25, 1.25], vertical_alignment="center")
+        brand, view, write = st.columns([4, 1.4, 1.9], vertical_alignment="center")
         with brand:
             clickable("brand", f'<div class="brand"><img src="{LOGO}" alt="">ANIREVIEW</div>', "AniReview home")
-        view.button("View Reviews", key="nav_view", type="primary" if page == "view" else "secondary",
+        view.button("Browse Anime", key="nav_view", type="primary" if page == "view" else "secondary",
                     use_container_width=True, on_click=go)
-        write.button("Write a Review", key="nav_write", type="primary" if page == "write" else "secondary",
+        write.button("Try Your Own Review", key="nav_write", type="primary" if page == "write" else "secondary",
                      use_container_width=True, on_click=go, kwargs={"page": "write"})
 
 
@@ -264,7 +264,7 @@ def aspect_cards(aspects, empty_text, count_text):
     md(f'<div class="cards">{"".join(cards)}</div>')
 
 
-# ------------------------------------------------------------------ View Reviews
+# ------------------------------------------------------------------ Browse Anime
 def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
@@ -333,7 +333,7 @@ def detail(aid):
     md('<p class="note">Summaries are generated automatically by RoBERTa, BERTSum, and a fine-tuned BART model, so they may contain mistakes.</p>')
 
 
-# ------------------------------------------------------------------ Write a Review
+# ------------------------------------------------------------------ Try Your Own Review
 def analyze(text):
     """(result, error message)"""
     try:
@@ -354,15 +354,15 @@ def set_draft(text):
 
 def write():
     ss = st.session_state
-    md('<div class="intro"><h1>Write a review</h1>'
-       '<p>Tell us what you liked and disliked. We will find your pros and cons and summarize them for you.</p></div>')
+    md('<div class="intro"><h1>Try your own review</h1>'
+       '<p>Tell us what you liked and disliked. We will find your pros and cons and summarize them for you. Nothing is posted or saved.</p></div>')
     md(f'<div class="warn">{icon("globe")}<b>English only.</b> The models only understand English. Write at least {MIN_WORDS} words, '
        'and mention the story, the characters, or the graphics.</div>')
     text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
                         placeholder="The story starts slowly, but… The main character is… The animation looks…")
     ss.visits = ss.get("visits", 0) + 1
     run_js(DRAFT_JS.replace("FIRST", "true" if ss.visits == 1 else "false"), ss.visits)
-    sent = st.button("Submit Review", type="primary", key="submit")
+    sent = st.button("Summarize", type="primary", key="submit")
     a, b, _ = st.columns([1.3, 1, 5])
     a.button("Use an example", key="example", on_click=set_draft, args=(EXAMPLE,), use_container_width=True)
     b.button("Clear", key="clear", on_click=set_draft, args=("",), use_container_width=True)
@@ -389,12 +389,12 @@ def write():
     md("<h2>Your summary</h2>")
     if not found:
         st.info("Done, but we found no clear opinion about the storyline, characters, or graphics. "
-                "Add what you liked or disliked about them, then submit again.")
+                "Add what you liked or disliked about them, then summarize again.")
         return
     if sent:                                             # bring the result into view
         run_js("setTimeout(() => window.parent.document.querySelector('.result-anchor')?.scrollIntoView({behavior: 'smooth'}), 300)", ss.scroll)
     st.success(f"Done. We found {found} opinion{'s' * (found != 1)} in your {r['n_words']}-word review in {r['seconds']:.0f} seconds. "
-               "You can edit the review above and submit it again.")
+               "You can edit the review above and summarize it again.")
     aspect_cards(r["aspects"],
                  lambda s: "Mentioned, but no single sentence was clear enough to summarize." if s["status"] == "no sentence"
                  else "Not mentioned in your review.",

@@ -7,8 +7,8 @@ App: https://anireview-summarizer.streamlit.app
 
 ## Pages
 
-- **View Reviews**: search or browse 174 anime and read the pros and cons of each aspect, with the review sentences behind every summary.
-- **Write a Review**: write an English review of at least 50 words. The trained models find its opinions and summarize them. Reviews are not stored.
+- **Browse Anime**: search or browse 174 anime and read the pros and cons of each aspect, with the review sentences behind every summary.
+- **Try Your Own Review**: write an English review of at least 50 words. The trained models find its opinions and summarize them. Reviews are not stored.
 
 ## Architecture
 
