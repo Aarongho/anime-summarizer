@@ -19,6 +19,7 @@ from pathlib import Path
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND_PORT = int(os.environ.get("BACKEND_PORT", 8000))
@@ -276,7 +277,9 @@ def write():
             ss.error = (f"Your review has {n} word{'s' * (n != 1)}. Please add at least {MIN_WORDS - n} more so there is enough to analyse."
                         if n else "Your review is empty. Write it in the box above, or try the example.")
         else:
-            with st.spinner("Reading your review and writing the summary… The first review can take a few minutes while the models load."):
+            ss.scroll = ss.get("scroll", 0) + 1
+            with st.spinner("Reading your review and writing the summary… This usually takes 10–30 seconds. "
+                                 "The first review after a restart can take a few minutes."):
                 ss.result, ss.error = analyze(text)
     if ss.get("error"):
         st.error(ss.error)
@@ -284,11 +287,15 @@ def write():
         return
     r = ss.result
     found = sum(s["status"] != "not mentioned" for x in r["aspects"].values() for s in x.values())
-    md('<h2 id="result">Your summary</h2>')
+    md('<div class="result-anchor"></div>')
+    md("<h2>Your summary</h2>")
     if not found:
         st.info("Done, but we found no clear opinion about the storyline, characters, or graphics. "
                 "Add what you liked or disliked about them, then submit again.")
         return
+    if sent:                                             # bring the result into view
+        components.html(f"<script>/* {ss.scroll} */ setTimeout(() => window.parent.document.querySelector('.result-anchor')"
+                        "?.scrollIntoView({behavior: 'smooth'}), 300)</script>", height=0)
     st.success(f"Done. We found {found} opinion{'s' * (found != 1)} in your {r['n_words']}-word review in {r['seconds']:.0f} seconds. "
                "You can edit the review above and submit it again.")
     aspect_cards(r["aspects"],
