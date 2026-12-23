@@ -6,6 +6,9 @@ Write a Review : the user writes an English review; the backend runs ABSA + hybr
 All data comes from the FastAPI backend over HTTP (3.10.3). Streamlit Community Cloud runs a single process, so when
 API_URL is not set the backend (backend/main.py) is started in a background thread on 127.0.0.1:8000.
 
+Deploying: Streamlit only notices a changed app.py while somebody has the app open. Keep it open in a browser when pushing;
+otherwise the old app.py stays in memory next to the new style.css until the next change or a reboot.
+
 Run:  streamlit run frontend/app.py
 """
 import base64
