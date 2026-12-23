@@ -13,6 +13,7 @@ Run:  streamlit run frontend/app.py
 """
 import base64
 import hashlib
+import json
 import html
 import os
 import socket
@@ -20,6 +21,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlencode
 
 import requests
 import streamlit as st
@@ -56,7 +58,7 @@ def _health(url):
 def _backend_version():
     """Changes when the backend code or its data changes."""
     files = [*sorted((ROOT / "backend").glob("*.py")), ROOT / "data" / "anime.json"]
-    return hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest()[:12]
+    return hashlib.sha256(repr([(f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files]).encode()).hexdigest()[:12]
 
 
 @st.cache_resource(show_spinner="Starting AniReview…")
@@ -125,6 +127,7 @@ def icon(name):
     return f'<span class="ic ic-{name}" aria-hidden="true"></span>'
 
 
+@st.cache_data(ttl=600, show_spinner=False)
 def options():
     """Genres and years that occur in the data."""
     items = api("/anime", q="")["results"]
@@ -144,33 +147,36 @@ def load_url():
     ss.shown = max(PAGE_SIZE, int(show)) if show.isdecimal() and len(show) < 5 else PAGE_SIZE
 
 
-def save_url(**page):
+def params(**page):
     """State -> address, so that a refresh or a shared link shows the same page and list. Defaults are left out."""
     ss = st.session_state
     state = {"q": ss.q.strip(), "genre": ss.genres, "year": "" if ss.year == ALL_YEARS else str(ss.year),
              "sort": next(k for k, v in SORT_URL.items() if v == ss.sort), "show": str(ss.shown)}
     default = {"sort": "reviews", "show": str(PAGE_SIZE)}
-    st.query_params.from_dict({**{k: str(v) for k, v in page.items()},
-                               **{k: v for k, v in state.items() if v and v != default.get(k)}})
+    return {**{k: str(v) for k, v in page.items()}, **{k: v for k, v in state.items() if v and v != default.get(k)}}
+
+
+def link(**page):
+    """Address of a page for <a class="nav">, which page.js opens without a reload."""
+    return esc("/?" + urlencode(params(**page), doseq=True))
 
 
 def go(**page):
     """Change page inside the running session (no browser reload), starting at the top."""
-    save_url(**page)
+    st.query_params.from_dict(params(**page))
     st.session_state.to_top = st.session_state.get("to_top", 0) + 1
 
 
 def update_list(**state):
     """A new search, filter, or order starts at the first page of the list."""
     st.session_state.update({"shown": PAGE_SIZE, **state})
-    save_url()
+    st.query_params.from_dict(params())
 
 
-def clickable(key, body, label, **params):
-    """HTML with a transparent button stretched over it, so that any design can navigate with go()."""
-    with st.container(key=f"click-{key}"):
-        md(body)
-        st.button(label, key=f"go-{key}", on_click=go, kwargs=params)
+def visit():
+    """A link was opened: page.js has changed the address already."""
+    del st.session_state.shown
+    st.session_state.to_top = st.session_state.get("to_top", 0) + 1
 
 
 def run_js(code, n):
@@ -178,39 +184,10 @@ def run_js(code, n):
     components.html(f"<script>/* {n} */ {code}</script>", height=0)
 
 
-# Added to the page itself, because a listener made in the iframe dies with it.
-# popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
-# search: a short pause in typing presses Enter for the user, so results follow the text; the letters of one search share a
-# single history entry, so that Back does not go through them one by one.
-# fit: a synopsis with at most two hidden lines is shown whole, without Read more; measured again when the page or width changes.
-# input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
 PAGE_JS = """const d = window.parent.document;
 if (!d.getElementById('ani-js')) {
-  const s = d.createElement('script'); s.id = 'ani-js';
-  s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
-    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });
-    let typing;
-    addEventListener('input', e => {
-      if (!e.target.closest('.st-key-q')) return;
-      clearTimeout(typing);
-      typing = setTimeout(() => ['keydown', 'keypress', 'keyup'].forEach(k => e.target.dispatchEvent(
-        new KeyboardEvent(k, {key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13, bubbles: true}))), 200);
-    });
-    const push = history.pushState.bind(history), searching = u => {
-      const x = new URL(u, location).searchParams; return x.has('q') && !x.has('anime') && !x.has('page'); };
-    history.pushState = (state, title, url) =>
-      (searching(location.href) && searching(url) ? history.replaceState.bind(history) : push)(state, title, url);
-    const fit = () => document.querySelectorAll('details.syn:not([open])').forEach(d => {
-      const p = d.querySelector('p');
-      d.removeAttribute('data-fit');
-      if (p.scrollHeight - p.clientHeight <= 2.2 * parseFloat(getComputedStyle(p).lineHeight)) d.setAttribute('data-fit', '');
-    });
-    new MutationObserver(fit).observe(document.body, {childList: true, subtree: true});
-    addEventListener('resize', fit);
-    document.fonts.ready.then(fit);
-    fit();`;
-  d.head.appendChild(s);
-}"""
+  const s = d.createElement('script'); s.id = 'ani-js'; s.textContent = CODE; d.head.appendChild(s);
+}""".replace("CODE", json.dumps((Path(__file__).parent / "page.js").read_text(encoding="utf-8")).replace("</", "<\\/"))
 # On the first visit in a session an empty box gets the kept draft back; after that the kept draft follows the box.
 DRAFT_JS = """setTimeout(() => {
   const w = window.parent, t = w.document.querySelector('.st-key-editor textarea'), kept = w.sessionStorage.getItem('ani-draft');
@@ -225,8 +202,7 @@ DRAFT_JS = """setTimeout(() => {
 def navbar(page):
     with st.container(key="navbar"):
         brand, view, write = st.columns([4, 1.4, 1.9], vertical_alignment="center")
-        with brand:
-            clickable("brand", f'<div class="brand"><img src="{LOGO}" alt="">ANIREVIEW</div>', "AniReview home")
+        brand.markdown(f'<a class="brand nav" href="{link()}" target="_self"><img src="{LOGO}" alt="">ANIREVIEW</a>', unsafe_allow_html=True)
         view.button("Browse Anime", key="nav_view", type="primary" if page == "view" else "secondary",
                     use_container_width=True, on_click=go)
         write.button("Try Your Own Review", key="nav_write", type="primary" if page == "write" else "secondary",
@@ -302,15 +278,15 @@ def home():
         md('<div class="empty"><b>No anime found.</b><br>Check the spelling, try a shorter title, or remove a filter.</div>')
         return
     shown = st.session_state.shown
-    with st.container(key="grid"):
-        for a in items[:shown]:
-            facts = " · ".join(str(x) for x in [a.get("year"), a.get("type")] if x)
-            score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
-            img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
-            info = (f'<div class="title">{esc(a["title"])}</div><div class="sub"><span>{esc(facts)}</span><span>{a["n_reviews"]} reviews</span></div>'
-                    f'<div class="cta" aria-hidden="true"><div><span>{icon("storyline")} Read summary</span></div></div>')
-            clickable(a["anime_id"], f'<div class="poster"><div class="frame">{img}{score}<div class="info">{info}</div></div></div>',
-                      a["title"], anime=a["anime_id"])
+    cards = []
+    for a in items[:shown]:
+        facts = " · ".join(str(x) for x in [a.get("year"), a.get("type")] if x)
+        score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
+        img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
+        cards.append(f'<a class="poster nav" href="{link(anime=a["anime_id"])}" target="_self"><div class="frame">{img}{score}<div class="info">'
+                     f'<div class="title">{esc(a["title"])}</div><div class="sub"><span>{esc(facts)}</span><span>{a["n_reviews"]} reviews</span></div>'
+                     f'<div class="cta" aria-hidden="true"><div><span>{icon("storyline")} Read summary</span></div></div></div></div></a>')
+    md(f'<div class="grid">{"".join(cards)}</div>')      # one element for all cards is much faster than one per card
     if len(items) > shown:
         _, mid, _ = st.columns([2, 1.4, 2])
         mid.button(f"Load more ({len(items) - shown} left)", key="load_more", use_container_width=True,
@@ -318,7 +294,7 @@ def home():
 
 
 def synopsis(text):
-    """MyAnimeList synopsis; Read more appears only when the text does not fit (see fit() in PAGE_JS)."""
+    """MyAnimeList synopsis; Read more appears only when the text does not fit (see fit in page.js)."""
     if not text:
         return ""
     body = '<span class="gap"></span>'.join(esc(" ".join(x.split())) for x in text.split("\n") if x.strip())
@@ -372,7 +348,7 @@ def write():
        '<p>Tell us what you liked and disliked. We will find your pros and cons and summarize them for you. Nothing is posted or saved.</p></div>')
     md(f'<div class="warn">{icon("globe")}<b>English only.</b> The models only understand English. Write at least {MIN_WORDS} words, '
        'and mention the story, the characters, or the graphics.</div>')
-    text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
+    text = st.text_area("Your review", key="editor", height=240,
                         placeholder="The story starts slowly, but… The main character is… The animation looks…")
     ss.visits = ss.get("visits", 0) + 1
     run_js(DRAFT_JS.replace("FIRST", "true" if ss.visits == 1 else "false"), ss.visits)
@@ -383,7 +359,9 @@ def write():
     if sent and not (text == ss.get("done") and ss.get("result")):   # the same text gives the same result: keep it
         ss.pop("result", None); ss.pop("error", None)
         n = len(text.split())
-        if n < MIN_WORDS:
+        if len(text) > 20000:                              # Streamlit's own limit would drop the text without a message
+            ss.error = f"Your review has {len(text):,} characters. Please shorten it to at most 20,000."
+        elif n < MIN_WORDS:
             ss.error = (f"Your review has {n} word{'s' * (n != 1)}. Please add at least {MIN_WORDS - n} more so there is enough to analyse."
                         if n else "Your review is empty. Write it in the box above, or try the example.")
         else:
@@ -438,7 +416,9 @@ try:
         detail(int(aid))
     else:
         home()
-    st.button("Sync page with address", key="sync", on_click=lambda: st.session_state.pop("shown"))   # hidden, see PAGE_JS
+    with st.container(key="hidden"):                      # pressed by page.js
+        st.button("Back or Forward", key="sync", on_click=lambda: st.session_state.pop("shown"))
+        st.button("Open a link", key="visit", on_click=visit)
     run_js(PAGE_JS, 0)
     if st.session_state.get("to_top"):
         run_js("window.parent.document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)", st.session_state.to_top)

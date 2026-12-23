@@ -129,6 +129,9 @@ if len(sys.argv) > 1:                                    # user interface, local
         f.get_by_label("Search anime").press_sequentially("miya"); f.get_by_text("Clear search").wait_for(timeout=T)
         check("U12", "results follow the typing, matching any part of the title",
               "Horimiya" in f.locator(".poster .title").all_inner_texts())
+        pg.goto(base + "/?page=write"); f.get_by_label("Your review").fill("The story is great. " * 1100)
+        f.get_by_role("button", name="Summarize").click(); f.get_by_text("Please shorten it").wait_for(timeout=T)
+        check("U13", "a review that is too long gets a message", f.get_by_text("22,000 characters").count() == 1)
         pg.goto(base + "/?anime=%C2%B2"); f.locator(".poster").first.wait_for(timeout=T)
         check("U9", "an invalid anime address shows the home page", f.locator("[data-testid=stException]").count() == 0)
         f.get_by_role("button", name="Try Your Own Review").click(); f.get_by_label("Your review").wait_for(timeout=T)

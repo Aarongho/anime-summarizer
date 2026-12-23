@@ -108,35 +108,32 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
 .sign .ic { width:15px; height:15px; }
 [data-testid="InputInstructions"] { display:none; }   /* "Press Enter to apply": not needed, the search follows the typing */
 .st-key-link-clear, .st-key-link-clear .stButton { width:100% !important; display:flex; justify-content:flex-end; }
-/* a transparent button covering a card or the brand (see clickable() in app.py) */
-[class*="st-key-click-"] { position:relative; gap:0 !important; }
-[class*="st-key-click-"] [class*="st-key-go-"] { position:absolute; inset:0; width:100% !important; }
-[class*="st-key-go-"] .stButton, [class*="st-key-go-"] button { width:100%; height:100%; }
-[class*="st-key-go-"] button, [class*="st-key-go-"] button:is(:hover, :active, :focus, :focus-visible) { background:transparent !important; border-color:transparent !important; box-shadow:none !important; outline:none !important; }
-.st-key-go-brand button:focus-visible { outline:2px solid var(--accent) !important; }
-[class*="st-key-go-"] button p { opacity:0; }
-[class*="st-key-click-"]:hover .frame, [class*="st-key-click-"]:focus-within .frame { border-color:var(--accent); }
-.st-key-grid { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:34px 18px !important; padding-bottom:28px; }
-.st-key-grid > div { width:100% !important; min-width:0; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:20px 18px; padding-bottom:28px; }
+.poster, .brand { color:var(--text); text-decoration:none !important; border-radius:14px; }
+.poster:hover .frame, .poster:focus-visible .frame, .poster.chosen .frame { border-color:var(--accent); }
+.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; } .poster:focus-visible { outline:none; }
+/* loading bar: starts at the click, before the server has answered */
+body.busy::after { content:""; position:fixed; z-index:9999; top:0; left:0; height:3px; width:100%; background:var(--accent, #ffb454); transform-origin:0 0; animation:load 4s cubic-bezier(.1,.7,.2,1) forwards; }
+@keyframes load { from { transform:scaleX(.08); } to { transform:scaleX(.95); } }
 .st-key-link-back button, .st-key-link-clear button { background:transparent; border:0; padding:0; color:var(--accent); }
-.st-key-sync { display:none; }
+.st-key-hidden { display:none; }
 [data-testid="stElementContainer"]:has(> iframe[height="0"]) { position:absolute; }   /* scripts take no space */
 /* posters: on hover the card grows a little and a button slides in, on press it sinks; the detail page fades in */
 .poster .frame { transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, border-color .22s; }
 @media (hover:hover) {
-  .st-key-grid [class*="st-key-click-"]:hover { z-index:2; }
-  [class*="st-key-click-"]:hover .frame { transform:scale(1.03); box-shadow:0 12px 28px rgba(0,0,0,.5); }
-  [class*="st-key-click-"]:hover img { filter:brightness(.72); }
-  [class*="st-key-click-"]:hover .cta { grid-template-rows:1fr; opacity:1; }
+  .poster:hover { position:relative; z-index:2; }
+  .poster:hover .frame { transform:scale(1.03); box-shadow:0 12px 28px rgba(0,0,0,.5); }
+  .poster:hover img { filter:brightness(.72); }
+  .poster:hover .cta { grid-template-rows:1fr; opacity:1; }
 }
-[class*="st-key-click-"]:has(button:focus-visible) .cta { grid-template-rows:1fr; opacity:1; }
-[class*="st-key-click-"]:active .frame { transform:scale(.97); transition-duration:.08s; }
+.poster:focus-visible .cta { grid-template-rows:1fr; opacity:1; }
+.poster:active .frame { transform:scale(.97); transition-duration:.08s; }
 .hero, .glance, .cards { animation:rise .35s ease-out; }
 @keyframes rise { from { opacity:0; transform:translateY(10px); } }
 @media (prefers-reduced-motion:reduce) {
   .hero, .glance, .cards { animation:none; }
   .poster .cta, .poster img { transition:none; }
-  .poster .frame, [class*="st-key-click-"]:is(:hover, :active) .frame { transition:none; transform:none; }
+  .poster .frame, .poster:is(:hover, :active) .frame { transition:none; transform:none; }
 }
 .syn .gap { display:block; height:.55em; } .hero .syn p { margin:0; color:var(--text); font-size:.95rem; line-height:1.65; text-wrap:pretty; }
 .syn summary { list-style:none; cursor:pointer; } .syn summary::-webkit-details-marker { display:none; }
