@@ -28,6 +28,8 @@ ASPECTS = {"storyline": "Storyline", "character": "Characters", "graphics": "Gra
 SIDES = {"pro": ("Pros", "+"), "kontra": ("Cons", "−")}
 SORTS = {"Most reviews": (lambda a: a["n_reviews"], True), "Highest score": (lambda a: a.get("score") or 0, True),
          "Newest": (lambda a: a.get("year") or 0, True), "Title (A–Z)": (lambda a: a["title"].lower(), False)}
+SORT_URL = {"reviews": "Most reviews", "score": "Highest score", "newest": "Newest", "title": "Title (A–Z)"}
+ALL_YEARS = "All years"
 PAGE_SIZE = 30
 MIN_WORDS = 50
 EXAMPLE = ("I went into this show expecting a simple school romance and came out really impressed. The story takes its time, and "
@@ -119,12 +121,45 @@ def icon(name):
     return f'<span class="ic ic-{name}" aria-hidden="true"></span>'
 
 
-def go(**params):
+def options():
+    """Genres and years that occur in the data."""
+    items = api("/anime", q="")["results"]
+    return (sorted({g for a in items for g in a.get("genres") or []}),
+            [ALL_YEARS, *sorted({a["year"] for a in items if a.get("year")}, reverse=True)])
+
+
+def load_url():
+    """Address -> state, on the first run and after Back or Forward. Unknown values are ignored."""
+    ss, url = st.session_state, st.query_params
+    genres, years = options()
+    ss.q = url.get("q", "")
+    ss.genres = [g for g in dict.fromkeys(url.get_all("genre")) if g in genres]
+    ss.year = next((y for y in years if str(y) == url.get("year")), ALL_YEARS)
+    ss.sort = SORT_URL.get(url.get("sort"), "Most reviews")
+    show = url.get("show", "")
+    ss.shown = max(PAGE_SIZE, int(show)) if show.isdecimal() and len(show) < 5 else PAGE_SIZE
+
+
+def save_url(**page):
+    """State -> address, so that a refresh or a shared link shows the same page and list. Defaults are left out."""
+    ss = st.session_state
+    state = {"q": ss.q.strip(), "genre": ss.genres, "year": "" if ss.year == ALL_YEARS else str(ss.year),
+             "sort": next(k for k, v in SORT_URL.items() if v == ss.sort), "show": str(ss.shown)}
+    default = {"sort": "reviews", "show": str(PAGE_SIZE)}
+    st.query_params.from_dict({**{k: str(v) for k, v in page.items()},
+                               **{k: v for k, v in state.items() if v and v != default.get(k)}})
+
+
+def go(**page):
     """Change page inside the running session (no browser reload), starting at the top."""
-    if not params and st.session_state.get("q"):         # the list keeps its search
-        params = {"q": st.session_state.q}
-    st.query_params.from_dict(params)                    # one history entry, so Back works in one press
+    save_url(**page)
     st.session_state.to_top = st.session_state.get("to_top", 0) + 1
+
+
+def update_list(**state):
+    """A new search, filter, or order starts at the first page of the list."""
+    st.session_state.update({"shown": PAGE_SIZE, **state})
+    save_url()
 
 
 def clickable(key, body, label, **params):
@@ -139,14 +174,25 @@ def run_js(code, n):
     components.html(f"<script>/* {n} */ {code}</script>", height=0)
 
 
-# Streamlit does not rerun when the browser goes back or forward. A hidden button is pressed instead of reloading the page,
-# so filters and the draft are kept. The script is added to the page itself: a listener made in the iframe dies with it.
-ON_BACK = """const d = window.parent.document;
-if (!d.getElementById('ani-back')) {
-  const s = d.createElement('script'); s.id = 'ani-back';
-  s.textContent = "addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50))";
+# Added to the page itself, because a listener made in the iframe dies with it.
+# popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
+# input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
+PAGE_JS = """const d = window.parent.document;
+if (!d.getElementById('ani-js')) {
+  const s = d.createElement('script'); s.id = 'ani-js';
+  s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
+    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });`;
   d.head.appendChild(s);
 }"""
+# On the first visit in a session an empty box gets the kept draft back; after that the kept draft follows the box.
+DRAFT_JS = """setTimeout(() => {
+  const w = window.parent, t = w.document.querySelector('.st-key-editor textarea'), kept = w.sessionStorage.getItem('ani-draft');
+  if (!t) return;
+  if (!FIRST || t.value || !kept) { w.sessionStorage.setItem('ani-draft', t.value); return; }
+  Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, 'value').set.call(t, kept);
+  t.dispatchEvent(new w.Event('input', {bubbles: true}));
+  t.dispatchEvent(new w.FocusEvent('focusout', {bubbles: true}));
+}, 300)"""
 
 
 def navbar(page):
@@ -206,38 +252,23 @@ def aspect_cards(aspects, empty_text, count_text):
 
 
 # ------------------------------------------------------------------ View Reviews
-def clear_search():
-    st.session_state.q = ""
-    go()
-
-
-def sync():
-    """After Back or Forward the address decides which page and which search is shown."""
-    if not {"anime", "page"} & set(st.query_params):
-        st.session_state.q = st.query_params.get("q", "")
-
-
 def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
-    st.session_state.setdefault("q", st.query_params.get("q", ""))
     c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
-    q = c1.text_input("Search anime", key="q", on_change=go, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
-    everything = api("/anime", q="")["results"]
-    genres = c2.multiselect("Genre", sorted({g for a in everything for g in a.get("genres") or []}), placeholder="All genres", key="genres")
-    year = c3.selectbox("Year", ["All years", *sorted({a["year"] for a in everything if a.get("year")}, reverse=True)], key="year")
-    sort = c4.selectbox("Sort by", list(SORTS), key="sort")
+    q = c1.text_input("Search anime", key="q", on_change=update_list, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
+    all_genres, all_years = options()
+    genres = c2.multiselect("Genre", all_genres, placeholder="All genres", key="genres", on_change=update_list)
+    year = c3.selectbox("Year", all_years, key="year", on_change=update_list)
+    sort = c4.selectbox("Sort by", list(SORTS), key="sort", on_change=update_list)
     items = api("/anime", q=q)["results"]
-    items = [a for a in items if set(genres) <= set(a.get("genres") or []) and year in ("All years", a.get("year"))]
+    items = [a for a in items if set(genres) <= set(a.get("genres") or []) and year in (ALL_YEARS, a.get("year"))]
     key, rev = SORTS[sort]
     items = sorted(sorted(items, key=lambda a: a["title"].lower()), key=key, reverse=rev)
-    view = (q, tuple(genres), year, sort)
-    if st.session_state.get("view_key") != view:           # new search or filter: back to the first page
-        st.session_state.view_key, st.session_state.shown = view, PAGE_SIZE
     if q:
         a, b = st.columns([5, 1.4], vertical_alignment="center")
         a.markdown(f'<div class="count"><b>{len(items)}</b> result{"s" * (len(items) != 1)} for “{esc(q)}”</div>', unsafe_allow_html=True)
-        b.button("Clear search", key="link-clear", on_click=clear_search)
+        b.button("Clear search", key="link-clear", on_click=update_list, kwargs={"q": ""})
     else:
         md(f'<div class="count"><b>{len(items)}</b> anime · select one to read its summary</div>')
     if not items:
@@ -254,7 +285,7 @@ def home():
     if len(items) > shown:
         _, mid, _ = st.columns([2, 1.4, 2])
         mid.button(f"Load more ({len(items) - shown} left)", key="load_more", use_container_width=True,
-                   on_click=lambda: st.session_state.update(shown=shown + PAGE_SIZE))
+                   on_click=update_list, kwargs={"shown": shown + PAGE_SIZE})
 
 
 def detail(aid):
@@ -306,6 +337,8 @@ def write():
        'and mention the story, the characters, or the graphics.</div>')
     text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
                         placeholder="The story starts slowly, but… The main character is… The animation looks…")
+    ss.visits = ss.get("visits", 0) + 1
+    run_js(DRAFT_JS.replace("FIRST", "true" if ss.visits == 1 else "false"), ss.visits)
     sent = st.button("Submit Review", type="primary", key="submit")
     a, b, _ = st.columns([1.3, 1, 5])
     a.button("Use an example", on_click=set_draft, args=(EXAMPLE,), use_container_width=True)
@@ -347,11 +380,12 @@ def write():
        'Summaries are generated automatically and may contain mistakes.</p>')
 
 
-for k in ("q", "genres", "year", "sort", "editor"):       # Streamlit forgets widgets of a page that is not shown
-    if k in st.session_state:
-        st.session_state[k] = st.session_state[k]
-
 try:
+    if "shown" not in st.session_state:
+        load_url()
+    for k in ("q", "genres", "year", "sort", "editor"):   # Streamlit forgets widgets of a page that is not shown
+        if k in st.session_state:
+            st.session_state[k] = st.session_state[k]
     aid, page = st.query_params.get("anime"), st.query_params.get("page")
     navbar("write" if page == "write" else "view")
     if page == "write":
@@ -360,8 +394,8 @@ try:
         detail(int(aid))
     else:
         home()
-    st.button("Sync page with address", key="sync", on_click=sync)      # hidden, pressed by ON_BACK
-    run_js(ON_BACK, 0)
+    st.button("Sync page with address", key="sync", on_click=lambda: st.session_state.pop("shown"))   # hidden, see PAGE_JS
+    run_js(PAGE_JS, 0)
     if st.session_state.get("to_top"):
         run_js("window.parent.document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)", st.session_state.to_top)
 except requests.RequestException:
