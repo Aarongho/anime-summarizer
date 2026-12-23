@@ -224,8 +224,9 @@ def detail(aid):
     chips = "".join(f'<span class="chip">{esc(x)}</span>' for x in facts if x)
     en = f'<div class="en">{esc(a["title_english"])}</div>' if a.get("title_english") and a["title_english"] != a["title"] else ""
     img = esc(a.get("image") or "")
+    mal = f'<a class="mal" href="{esc(a["url"])}" target="_blank" rel="noopener">Open on MyAnimeList ↗</a>' if a.get("url") else ""
     md(f'<div class="hero"><img src="{img}" alt=""><div><h1>{esc(a["title"])}</h1>{en}<div class="chips">{chips}</div>'
-       f'<p>Summarized from <b>{a["n_reviews"]} reviews</b>.</p></div></div>')
+       f'<p>Summarized from <b>{a["n_reviews"]} reviews</b>.</p>{mal}</div></div>')
     glance(a["aspects"])
     aspect_cards(a["aspects"], lambda s: "Not enough data: fewer than 3 opinion sentences.",
                  lambda s: f'From {s["n_sent"]} sentence{"s" * (s["n_sent"] != 1)}')
