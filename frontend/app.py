@@ -287,11 +287,13 @@ def home():
     shown = st.session_state.shown
     with st.container(key="grid"):
         for a in items[:shown]:
-            sub = " · ".join(str(x) for x in [a.get("year"), a.get("type"), f'{a["n_reviews"]} reviews'] if x)
+            facts = " · ".join(str(x) for x in [a.get("year"), a.get("type")] if x)
             score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
             img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
-            clickable(a["anime_id"], f'<div class="poster"><div class="frame">{img}{score}</div><div class="title">{esc(a["title"])}</div>'
-                                     f'<div class="sub">{esc(sub)}</div></div>', a["title"], anime=a["anime_id"])
+            info = (f'<div class="title">{esc(a["title"])}</div><div class="sub"><span>{esc(facts)}</span><span>{a["n_reviews"]} reviews</span></div>'
+                    f'<div class="cta" aria-hidden="true"><div><span>{icon("storyline")} Read summary</span></div></div>')
+            clickable(a["anime_id"], f'<div class="poster"><div class="frame">{img}{score}<div class="info">{info}</div></div></div>',
+                      a["title"], anime=a["anime_id"])
     if len(items) > shown:
         _, mid, _ = st.columns([2, 1.4, 2])
         mid.button(f"Load more ({len(items) - shown} left)", key="load_more", use_container_width=True,
