@@ -125,6 +125,20 @@ def navbar(page):
                      use_container_width=True, on_click=go, kwargs={"page": "write"})
 
 
+def glance(aspects):
+    """One line per aspect: share of opinion sentences that are positive."""
+    items = []
+    for key, name in ASPECTS.items():
+        p, k = aspects[key]["pro"]["n_sent"], aspects[key]["kontra"]["n_sent"]
+        if p + k:
+            pct = round(100 * p / (p + k))
+            value, bar = f"<b>{pct}%</b> positive", f'<div class="bar"><i style="width:{pct}%"></i></div>'
+        else:
+            value, bar = "No opinions", '<div class="bar none"></div>'
+        items.append(f'<div class="item"><div class="top"><span>{name}</span><span>{value}</span></div>{bar}</div>')
+    md(f'<div class="glance"><div class="head">At a glance · share of positive opinion sentences</div><div class="items">{"".join(items)}</div></div>')
+
+
 def aspect_cards(aspects, empty_text, count_text):
     """Three equal cards. Rows are shared between the cards (CSS subgrid), so every box in a row has the same height."""
     cards = []
@@ -138,8 +152,8 @@ def aspect_cards(aspects, empty_text, count_text):
         p, k = asp["pro"]["n_sent"], asp["kontra"]["n_sent"]
         if p + k:
             pct = round(100 * p / (p + k))
-            bar = (f'<div class="bar" role="img" aria-label="{pct}% pros, {100 - pct}% cons"><i style="width:{pct}%"></i></div>'
-                   f'<div class="barlbl"><span>{pct}% pros</span><span>{100 - pct}% cons</span></div>')
+            bar = (f'<div class="bar" role="img" aria-label="{pct}% of opinion sentences are positive"><i style="width:{pct}%"></i></div>'
+                   f'<div class="barlbl"><span>{pct}% positive sentences</span><span>{100 - pct}% negative</span></div>')
         else:
             bar = '<div class="bar none"></div><div class="barlbl"><span>No opinions found</span></div>'
         cards.append(f'<section class="card"><h3>{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
@@ -215,6 +229,7 @@ def detail(aid):
     img = esc(a.get("image") or "")
     md(f'<div class="hero"><img src="{img}" alt=""><div><h1>{esc(a["title"])}</h1>{en}<div class="chips">{chips}</div>'
        f'<p>Summarized from <b>{a["n_reviews"]} reviews</b>.</p></div></div>')
+    glance(a["aspects"])
     aspect_cards(a["aspects"], lambda s: "Not enough data: fewer than 3 opinion sentences.",
                  lambda s: f'From {s["n_sent"]} sentence{"s" * (s["n_sent"] != 1)}')
     source_sentences(a["aspects"])
