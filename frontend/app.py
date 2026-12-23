@@ -176,22 +176,12 @@ def run_js(code, n):
 
 # Added to the page itself, because a listener made in the iframe dies with it.
 # popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
-# click: a ring grows from the chosen poster; it is drawn on the page body, so it goes on while the next page loads.
 # input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
 PAGE_JS = """const d = window.parent.document;
 if (!d.getElementById('ani-js')) {
   const s = d.createElement('script'); s.id = 'ani-js';
   s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
-    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });
-    addEventListener('click', e => {
-      const f = e.target.closest('[class*="st-key-click-"]')?.querySelector('.frame');
-      if (!f || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const b = f.getBoundingClientRect(), r = document.createElement('div');
-      r.className = 'ring';
-      Object.assign(r.style, {left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px'});
-      document.body.append(r);
-      setTimeout(() => r.remove(), 600);
-    });`;
+    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });`;
   d.head.appendChild(s);
 }"""
 # On the first visit in a session an empty box gets the kept draft back; after that the kept draft follows the box.

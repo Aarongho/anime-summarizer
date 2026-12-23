@@ -105,7 +105,8 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
 [class*="st-key-click-"] { position:relative; gap:0 !important; }
 [class*="st-key-click-"] [class*="st-key-go-"] { position:absolute; inset:0; width:100% !important; }
 [class*="st-key-go-"] .stButton, [class*="st-key-go-"] button { width:100%; height:100%; }
-[class*="st-key-go-"] button, [class*="st-key-go-"] button:hover { background:transparent; border-color:transparent; }
+[class*="st-key-go-"] button, [class*="st-key-go-"] button:is(:hover, :active, :focus, :focus-visible) { background:transparent !important; border-color:transparent !important; box-shadow:none !important; outline:none !important; }
+.st-key-go-brand button:focus-visible { outline:2px solid var(--accent) !important; }
 [class*="st-key-go-"] button p { opacity:0; }
 [class*="st-key-click-"]:hover .frame, [class*="st-key-click-"]:focus-within .frame { border-color:var(--accent); }
 .st-key-grid { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:26px 18px !important; }
@@ -113,7 +114,7 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
 .st-key-link-back button, .st-key-link-clear button { background:transparent; border:0; padding:0; color:var(--accent); }
 .st-key-sync { display:none; }
 [data-testid="stElementContainer"]:has(> iframe[height="0"]) { position:absolute; }   /* scripts take no space */
-/* posters: grow on hover, sink when pressed, ring on click (see PAGE_JS); the detail page fades in */
+/* posters: grow on hover, sink when pressed; the detail page fades in */
 .poster .title, .poster .sub { position:relative; z-index:1; }
 .poster .frame { transform-origin:50% 90%; transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, border-color .22s; }
 @media (hover:hover) {
@@ -121,8 +122,6 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
   [class*="st-key-click-"]:hover .frame { transform:scale(1.07); box-shadow:0 14px 34px rgba(0,0,0,.55); }
 }
 [class*="st-key-click-"]:active .frame { transform:scale(.94); transition-duration:.08s; }
-.ring { position:fixed; z-index:9999; box-sizing:border-box; pointer-events:none; border:3px solid var(--accent, #ffb454); border-radius:14px; opacity:0; animation:ring .5s cubic-bezier(.2,.8,.2,1); }
-@keyframes ring { 0% { opacity:0; transform:scale(.94); } 30% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1.3); } }
 .hero, .glance, .cards { animation:rise .35s ease-out; }
 @keyframes rise { from { opacity:0; transform:translateY(10px); } }
 @media (prefers-reduced-motion:reduce) {
