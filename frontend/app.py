@@ -269,7 +269,9 @@ def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
     c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
-    q = c1.text_input("Search anime", key="q", on_change=update_list, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
+    with c1.container(key="searchbox"):
+        q = st.text_input("Search anime", key="q", on_change=update_list, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
+        st.button("Go", key="search", type="primary")     # clicking it leaves the field, which applies the text like Enter does
     all_genres, all_years = options()
     genres = c2.multiselect("Genre", all_genres, placeholder="All genres", key="genres", on_change=update_list)
     year = c3.selectbox("Year", all_years, key="year", on_change=update_list)
