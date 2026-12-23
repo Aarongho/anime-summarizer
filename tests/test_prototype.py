@@ -114,6 +114,12 @@ if len(sys.argv) > 1:                                    # user interface, local
         pg.go_back(); f.locator(".poster").first.wait_for(timeout=T)
         check("U8", "browser Back after a search returns to the results, without a reload",
               search.input_value() == "horimiya" and f.locator(".cards .box").count() == 0 and pg.evaluate("window.sameSession") == 1)
+        pg.goto(base + "/?genre=Romance&year=2021&sort=score"); f.locator(".poster").first.wait_for(timeout=T)
+        titles = f.locator(".poster .title").all_inner_texts(); n = f.locator(".count").inner_text()
+        f.locator(".poster").first.click(force=True); f.locator(".cards .box").nth(5).wait_for(timeout=T)
+        pg.reload(); f.get_by_role("button", name="Back to all anime").click(timeout=T); f.locator(".poster").first.wait_for(timeout=T)
+        check("U10", "filters in the address survive a refresh", 0 < len(titles) < 30 and not n.startswith("174")
+              and f.locator(".poster .title").all_inner_texts() == titles, n)
         pg.goto(base + "/?anime=%C2%B2"); f.locator(".poster").first.wait_for(timeout=T)
         check("U9", "an invalid anime address shows the home page", f.locator("[data-testid=stException]").count() == 0)
         f.get_by_role("button", name="Write a Review").click(); f.get_by_label("Your review").wait_for(timeout=T)
