@@ -112,11 +112,6 @@ def md(x):
 
 
 # ------------------------------------------------------------------ shared parts
-def go(**params):
-    st.query_params.clear()
-    st.query_params.update(params)
-
-
 LOGO = "data:image/svg+xml;base64," + base64.b64encode((Path(__file__).parent / "assets" / "logo.svg").read_bytes()).decode()
 
 
@@ -124,14 +119,48 @@ def icon(name):
     return f'<span class="ic ic-{name}" aria-hidden="true"></span>'
 
 
+def go(**params):
+    """Change page inside the running session (no browser reload), starting at the top."""
+    st.query_params.from_dict(params)                    # one history entry, so Back works in one press
+    st.session_state.to_top = st.session_state.get("to_top", 0) + 1
+
+
+def clickable(key, body, label, **params):
+    """HTML with a transparent button stretched over it, so that any design can navigate with go()."""
+    with st.container(key=f"click-{key}"):
+        md(body)
+        st.button(label, key=f"go-{key}", on_click=go, kwargs=params)
+
+
+def run_js(code, n):
+    """n makes every call a new element, so the script runs again."""
+    components.html(f"<script>/* {n} */ {code}</script>", height=0)
+
+
+# Streamlit changes the address on navigation but does not rerun when the browser goes back or forward
+ON_BACK = ("const w = window.parent; if (!w.aniBack) { w.aniBack = true; "
+           "w.addEventListener('popstate', new w.Function('location.reload()')); }")
+
+
 def navbar(page):
     with st.container(key="navbar"):
         brand, view, write = st.columns([5, 1.25, 1.25], vertical_alignment="center")
-        brand.markdown(f'<a class="brand" href="./" target="_self"><img src="{LOGO}" alt="">ANIREVIEW</a>', unsafe_allow_html=True)
+        with brand:
+            clickable("brand", f'<div class="brand"><img src="{LOGO}" alt="">ANIREVIEW</div>', "AniReview home")
         view.button("View Reviews", key="nav_view", type="primary" if page == "view" else "secondary",
                     use_container_width=True, on_click=go)
         write.button("Write a Review", key="nav_write", type="primary" if page == "write" else "secondary",
                      use_container_width=True, on_click=go, kwargs={"page": "write"})
+
+
+def share(aspect):
+    """Percentage of opinion sentences that are positive; None without opinions."""
+    p, k = aspect["pro"]["n_sent"], aspect["kontra"]["n_sent"]
+    return round(100 * p / (p + k)) if p + k else None
+
+
+def meter(pct, label=""):
+    return f'<div class="bar none"></div>' if pct is None else f'<div class="bar" role="img" aria-label="{label}"><i style="width:{pct}%"></i></div>'
 
 
 def sources(s):
@@ -146,13 +175,9 @@ def glance(aspects):
     """One line per aspect: share of opinion sentences that are positive."""
     items = []
     for key, name in ASPECTS.items():
-        p, k = aspects[key]["pro"]["n_sent"], aspects[key]["kontra"]["n_sent"]
-        if p + k:
-            pct = round(100 * p / (p + k))
-            value, bar = f"<b>{pct}%</b> positive", f'<div class="bar"><i style="width:{pct}%"></i></div>'
-        else:
-            value, bar = "No opinions", '<div class="bar none"></div>'
-        items.append(f'<div class="item"><div class="top"><span class="name">{icon(key)}{name}</span><span>{value}</span></div>{bar}</div>')
+        pct = share(aspects[key])
+        value = "No opinions" if pct is None else f"<b>{pct}%</b> positive"
+        items.append(f'<div class="item"><div class="top"><span class="name">{icon(key)}{name}</span><span>{value}</span></div>{meter(pct)}</div>')
     md(f'<div class="glance"><div class="head">At a glance · share of positive opinion sentences</div><div class="items">{"".join(items)}</div></div>')
 
 
@@ -166,13 +191,9 @@ def aspect_cards(aspects, empty_text, count_text):
             body = f'<p class="txt">{esc(s["summary"])}</p>' if s["summary"] else f'<p class="txt na">{esc(empty_text(s))}</p>'
             boxes.append(f'<div class="box {side}"><div class="lbl"><span class="sign">{icon(side)}</span>{label}</div>{body}'
                          f'<div class="n">{esc(count_text(s))}</div>{sources(s)}</div>')
-        p, k = asp["pro"]["n_sent"], asp["kontra"]["n_sent"]
-        if p + k:
-            pct = round(100 * p / (p + k))
-            bar = (f'<div class="bar" role="img" aria-label="{pct}% of opinion sentences are positive"><i style="width:{pct}%"></i></div>'
-                   f'<div class="barlbl"><span>{pct}% positive sentences</span><span>{100 - pct}% negative</span></div>')
-        else:
-            bar = '<div class="bar none"></div><div class="barlbl"><span>No opinions found</span></div>'
+        pct = share(asp)
+        labels = "<span>No opinions found</span>" if pct is None else f"<span>{pct}% positive sentences</span><span>{100 - pct}% negative</span>"
+        bar = f'{meter(pct, f"{pct}% of opinion sentences are positive")}<div class="barlbl">{labels}</div>'
         cards.append(f'<section class="card"><h3>{icon(key)}{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
     md(f'<div class="cards">{"".join(cards)}</div>')
 
@@ -181,16 +202,17 @@ def aspect_cards(aspects, empty_text, count_text):
 def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
-    q0 = st.query_params.get("q", "")
+    st.session_state.setdefault("q", st.query_params.get("q", ""))
     c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
-    q = c1.text_input("Search anime", value=q0, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
+    q = c1.text_input("Search anime", key="q", placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
     everything = api("/anime", q="")["results"]
-    genres = c2.multiselect("Genre", sorted({g for a in everything for g in a.get("genres") or []}), placeholder="All genres")
-    year = c3.selectbox("Year", ["All years", *sorted({a["year"] for a in everything if a.get("year")}, reverse=True)])
-    sort = c4.selectbox("Sort by", list(SORTS))
-    if q != q0:
-        go(**({"q": q} if q else {}))
-        st.rerun()
+    genres = c2.multiselect("Genre", sorted({g for a in everything for g in a.get("genres") or []}), placeholder="All genres", key="genres")
+    year = c3.selectbox("Year", ["All years", *sorted({a["year"] for a in everything if a.get("year")}, reverse=True)], key="year")
+    sort = c4.selectbox("Sort by", list(SORTS), key="sort")
+    if q:
+        st.query_params["q"] = q
+    else:
+        st.query_params.pop("q", None)
     items = api("/anime", q=q)["results"]
     items = [a for a in items if set(genres) <= set(a.get("genres") or []) and year in ("All years", a.get("year"))]
     key, rev = SORTS[sort]
@@ -201,21 +223,20 @@ def home():
     if q:
         a, b = st.columns([5, 1.4], vertical_alignment="center")
         a.markdown(f'<div class="count"><b>{len(items)}</b> result{"s" * (len(items) != 1)} for “{esc(q)}”</div>', unsafe_allow_html=True)
-        b.markdown('<a class="link right" href="./" target="_self">Clear search</a>', unsafe_allow_html=True)
+        b.button("Clear search", key="link-clear", on_click=lambda: st.session_state.update(q=""))
     else:
         md(f'<div class="count"><b>{len(items)}</b> anime · select one to read its summary</div>')
     if not items:
         md('<div class="empty"><b>No anime found.</b><br>Check the spelling, try a shorter title, or remove a filter.</div>')
         return
-    cards = []
     shown = st.session_state.shown
-    for a in items[:shown]:
-        sub = " · ".join(str(x) for x in [a.get("year"), a.get("type"), f'{a["n_reviews"]} reviews'] if x)
-        score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
-        img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
-        cards.append(f'<a class="poster" href="?anime={a["anime_id"]}" target="_self"><div class="frame">{img}{score}</div>'
-                     f'<div class="title">{esc(a["title"])}</div><div class="sub">{esc(sub)}</div></a>')
-    md(f'<div class="grid">{"".join(cards)}</div>')
+    with st.container(key="grid"):
+        for a in items[:shown]:
+            sub = " · ".join(str(x) for x in [a.get("year"), a.get("type"), f'{a["n_reviews"]} reviews'] if x)
+            score = f'<div class="score">{icon("star")} {a["score"]:.2f}</div>' if a.get("score") else ""
+            img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
+            clickable(a["anime_id"], f'<div class="poster"><div class="frame">{img}{score}</div><div class="title">{esc(a["title"])}</div>'
+                                     f'<div class="sub">{esc(sub)}</div></div>', a["title"], anime=a["anime_id"])
     if len(items) > shown:
         _, mid, _ = st.columns([2, 1.4, 2])
         mid.button(f"Load more ({len(items) - shown} left)", key="load_more", use_container_width=True,
@@ -223,7 +244,7 @@ def home():
 
 
 def detail(aid):
-    md(f'<a class="link" href="./" target="_self">{icon("back")} Back to all anime</a>')
+    st.button("Back to all anime", key="link-back", on_click=go)
     a = api(f"/anime/{aid}")
     if a is None:
         md('<div class="empty"><b>This anime is not in our data.</b><br>Go back and choose one from the list.</div>')
@@ -258,39 +279,36 @@ def analyze(text):
 
 
 def set_draft(text):
-    st.session_state.draft = st.session_state.editor = text
-    st.session_state.pop("result", None)
-    st.session_state.pop("error", None)
+    st.session_state.editor = text
+    for k in ("result", "error", "done"):
+        st.session_state.pop(k, None)
 
 
 def write():
     ss = st.session_state
-    ss.setdefault("draft", "")
-    if "editor" not in ss:                              # the editor is dropped when another page is open
-        ss.editor = ss.draft
     md('<div class="intro"><h1>Write a review</h1>'
        '<p>Tell us what you liked and disliked. We will find your pros and cons and summarize them for you.</p></div>')
     md(f'<div class="warn"><b>English only.</b> The models only understand English. Write at least {MIN_WORDS} words, '
        'and mention the story, the characters, or the graphics.</div>')
-    with st.form("review", border=False):
-        text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
-                            placeholder="The story starts slowly, but… The main character is… The animation looks…")
-        sent = st.form_submit_button("Submit Review", type="primary")
+    text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
+                        placeholder="The story starts slowly, but… The main character is… The animation looks…")
+    sent = st.button("Submit Review", type="primary", key="submit")
     a, b, _ = st.columns([1.3, 1, 5])
     a.button("Use an example", on_click=set_draft, args=(EXAMPLE,), use_container_width=True)
-    b.button("Clear", on_click=set_draft, args=("",), use_container_width=True, disabled=not (ss.draft or text))
-    if sent:
-        ss.draft = text
+    b.button("Clear", on_click=set_draft, args=("",), use_container_width=True)
+    if sent and not (text == ss.get("done") and ss.get("result")):   # the same text gives the same result: keep it
         ss.pop("result", None); ss.pop("error", None)
         n = len(text.split())
         if n < MIN_WORDS:
             ss.error = (f"Your review has {n} word{'s' * (n != 1)}. Please add at least {MIN_WORDS - n} more so there is enough to analyse."
                         if n else "Your review is empty. Write it in the box above, or try the example.")
         else:
-            ss.scroll = ss.get("scroll", 0) + 1
             with st.spinner("Reading your review and writing the summary… This usually takes 10–30 seconds. "
                                  "The first review after a restart can take a few minutes."):
                 ss.result, ss.error = analyze(text)
+                ss.done = text
+    if sent:
+        ss.scroll = ss.get("scroll", 0) + 1
     if ss.get("error"):
         st.error(ss.error)
     if not ss.get("result"):
@@ -304,8 +322,7 @@ def write():
                 "Add what you liked or disliked about them, then submit again.")
         return
     if sent:                                             # bring the result into view
-        components.html(f"<script>/* {ss.scroll} */ setTimeout(() => window.parent.document.querySelector('.result-anchor')"
-                        "?.scrollIntoView({behavior: 'smooth'}), 300)</script>", height=0)
+        run_js("setTimeout(() => window.parent.document.querySelector('.result-anchor')?.scrollIntoView({behavior: 'smooth'}), 300)", ss.scroll)
     st.success(f"Done. We found {found} opinion{'s' * (found != 1)} in your {r['n_words']}-word review in {r['seconds']:.0f} seconds. "
                "You can edit the review above and submit it again.")
     aspect_cards(r["aspects"],
@@ -316,6 +333,10 @@ def write():
        'Summaries are generated automatically and may contain mistakes.</p>')
 
 
+for k in ("q", "genres", "year", "sort", "editor"):       # Streamlit forgets widgets of a page that is not shown
+    if k in st.session_state:
+        st.session_state[k] = st.session_state[k]
+
 try:
     aid, page = st.query_params.get("anime"), st.query_params.get("page")
     navbar("write" if page == "write" else "view")
@@ -325,5 +346,8 @@ try:
         detail(int(aid))
     else:
         home()
+    run_js(ON_BACK, 0)
+    if st.session_state.get("to_top"):
+        run_js("window.parent.document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)", st.session_state.to_top)
 except requests.RequestException:
     st.error("AniReview cannot reach its server. Please reload the page in a moment.")
