@@ -83,7 +83,13 @@ if len(sys.argv) > 1:                                    # user interface, local
         pg.goto(base + "/"); pg.wait_for_timeout(3000)
         f = pg.frame_locator("iframe[title='streamlitApp']") if pg.locator("iframe[title='streamlitApp']").count() else pg
         f.locator(".poster").first.wait_for(timeout=T)
-        check("U1", "home page shows all anime", f.locator(".poster").count() == 174, f.locator(".poster").count())
+        first_page = f.locator(".poster").count()
+        while f.get_by_role("button", name=re.compile("Load more")).count():
+            n0 = f.locator(".poster").count()
+            f.get_by_role("button", name=re.compile("Load more")).click()
+            f.locator(".poster").nth(n0).wait_for(timeout=T)
+        check("U1", "home page shows 30 anime, Load more reaches all", first_page == 30 and f.locator(".poster").count() == 174,
+              f"{first_page} -> {f.locator('.poster').count()}")
         latency["view_page_s"], same = {}, 0
         for g, (lo, hi) in groups.items():
             ts = []

@@ -24,8 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND_PORT = int(os.environ.get("BACKEND_PORT", 8000))
 ASPECTS = {"storyline": "Storyline", "character": "Characters", "graphics": "Graphics"}
 SIDES = {"pro": ("Pros", "+"), "kontra": ("Cons", "−")}
-SORTS = {"Title (A–Z)": (lambda a: a["title"].lower(), False), "Highest score": (lambda a: a.get("score") or 0, True),
-         "Newest": (lambda a: a.get("year") or 0, True), "Most reviews": (lambda a: a["n_reviews"], True)}
+SORTS = {"Most reviews": (lambda a: a["n_reviews"], True), "Highest score": (lambda a: a.get("score") or 0, True),
+         "Newest": (lambda a: a.get("year") or 0, True), "Title (A–Z)": (lambda a: a["title"].lower(), False)}
+PAGE_SIZE = 30
 MIN_WORDS = 50
 EXAMPLE = ("I went into this show expecting a simple school romance and came out really impressed. The story takes its time, and "
            "every episode adds something that matters later, so the ending feels earned. The two leads are easily the best part: "
@@ -161,15 +162,22 @@ def home():
     md('<div class="intro"><h1>What do viewers love and hate?</h1>'
        '<p>Thousands of MyAnimeList reviews, summarized into pros and cons for storyline, characters, and graphics.</p></div>')
     q0 = st.query_params.get("q", "")
-    c1, c2 = st.columns([5, 1.4], vertical_alignment="bottom")
+    c1, c2, c3, c4 = st.columns([3, 1.6, 1.1, 1.4], vertical_alignment="bottom")
     q = c1.text_input("Search anime", value=q0, placeholder="Type a title or MyAnimeList ID, e.g. Horimiya").strip()
-    sort = c2.selectbox("Sort by", list(SORTS))
+    everything = api("/anime", q="")["results"]
+    genres = c2.multiselect("Genre", sorted({g for a in everything for g in a.get("genres") or []}), placeholder="All genres")
+    year = c3.selectbox("Year", ["All years", *sorted({a["year"] for a in everything if a.get("year")}, reverse=True)])
+    sort = c4.selectbox("Sort by", list(SORTS))
     if q != q0:
         go(**({"q": q} if q else {}))
         st.rerun()
     items = api("/anime", q=q)["results"]
+    items = [a for a in items if set(genres) <= set(a.get("genres") or []) and year in ("All years", a.get("year"))]
     key, rev = SORTS[sort]
-    items = sorted(items, key=key, reverse=rev)
+    items = sorted(sorted(items, key=lambda a: a["title"].lower()), key=key, reverse=rev)
+    view = (q, tuple(genres), year, sort)
+    if st.session_state.get("view_key") != view:           # new search or filter: back to the first page
+        st.session_state.view_key, st.session_state.shown = view, PAGE_SIZE
     if q:
         a, b = st.columns([5, 1.4], vertical_alignment="center")
         a.markdown(f'<div class="count"><b>{len(items)}</b> result{"s" * (len(items) != 1)} for “{esc(q)}”</div>', unsafe_allow_html=True)
@@ -177,16 +185,21 @@ def home():
     else:
         md(f'<div class="count"><b>{len(items)}</b> anime · select one to read its summary</div>')
     if not items:
-        md('<div class="empty"><b>No anime found.</b><br>Check the spelling, try a shorter title, or clear the search to see all anime.</div>')
+        md('<div class="empty"><b>No anime found.</b><br>Check the spelling, try a shorter title, or remove a filter.</div>')
         return
     cards = []
-    for a in items:
+    shown = st.session_state.shown
+    for a in items[:shown]:
         sub = " · ".join(str(x) for x in [a.get("year"), a.get("type"), f'{a["n_reviews"]} reviews'] if x)
         score = f'<div class="score">★ {a["score"]:.2f}</div>' if a.get("score") else ""
         img = f'<img src="{esc(a["image"])}" loading="lazy" alt="">' if a.get("image") else ""
         cards.append(f'<a class="poster" href="?anime={a["anime_id"]}" target="_self"><div class="frame">{img}{score}</div>'
                      f'<div class="title">{esc(a["title"])}</div><div class="sub">{esc(sub)}</div></a>')
     md(f'<div class="grid">{"".join(cards)}</div>')
+    if len(items) > shown:
+        _, mid, _ = st.columns([2, 1.4, 2])
+        mid.button(f"Load more ({len(items) - shown} left)", key="load_more", use_container_width=True,
+                   on_click=lambda: st.session_state.update(shown=shown + PAGE_SIZE))
 
 
 def detail(aid):
