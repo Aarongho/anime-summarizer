@@ -176,12 +176,22 @@ def run_js(code, n):
 
 # Added to the page itself, because a listener made in the iframe dies with it.
 # popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
+# click: a ring grows from the chosen poster; it is drawn on the page body, so it goes on while the next page loads.
 # input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
 PAGE_JS = """const d = window.parent.document;
 if (!d.getElementById('ani-js')) {
   const s = d.createElement('script'); s.id = 'ani-js';
   s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
-    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });`;
+    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });
+    addEventListener('click', e => {
+      const f = e.target.closest('[class*="st-key-click-"]')?.querySelector('.frame');
+      if (!f || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const b = f.getBoundingClientRect(), r = document.createElement('div');
+      r.className = 'ring';
+      Object.assign(r.style, {left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px'});
+      document.body.append(r);
+      setTimeout(() => r.remove(), 600);
+    });`;
   d.head.appendChild(s);
 }"""
 # On the first visit in a session an empty box gets the kept draft back; after that the kept draft follows the box.
@@ -221,7 +231,7 @@ def sources(s):
     if not s["sources"]:
         return ""
     items = "".join(f"<li>{esc(x)}</li>" for x in s["sources"])
-    return f'<details class="sources"><summary>Source sentences ({len(s["sources"])})</summary><ul>{items}</ul></details>'
+    return f'<details class="sources"><summary>{icon("quote")}Source sentences ({len(s["sources"])})</summary><ul>{items}</ul></details>'
 
 
 def glance(aspects):
@@ -230,7 +240,7 @@ def glance(aspects):
     for key, name in ASPECTS.items():
         pct = share(aspects[key])
         value = "No opinions" if pct is None else f"<b>{pct}%</b> positive"
-        items.append(f'<div class="item"><div class="top"><span class="name">{icon(key)}{name}</span><span>{value}</span></div>{meter(pct)}</div>')
+        items.append(f'<div class="item"><div class="top"><span class="name"><span class="tile">{icon(key)}</span>{name}</span><span>{value}</span></div>{meter(pct)}</div>')
     md(f'<div class="glance"><div class="head">At a glance · share of positive opinion sentences</div><div class="items">{"".join(items)}</div></div>')
 
 
@@ -247,7 +257,7 @@ def aspect_cards(aspects, empty_text, count_text):
         pct = share(asp)
         labels = "<span>No opinions found</span>" if pct is None else f"<span>{pct}% positive sentences</span><span>{100 - pct}% negative</span>"
         bar = f'{meter(pct, f"{pct}% of opinion sentences are positive")}<div class="barlbl">{labels}</div>'
-        cards.append(f'<section class="card"><h3>{icon(key)}{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
+        cards.append(f'<section class="card"><h3><span class="tile">{icon(key)}</span>{name}</h3>{"".join(boxes)}<div class="ratio">{bar}</div></section>')
     md(f'<div class="cards">{"".join(cards)}</div>')
 
 
@@ -333,7 +343,7 @@ def write():
     ss = st.session_state
     md('<div class="intro"><h1>Write a review</h1>'
        '<p>Tell us what you liked and disliked. We will find your pros and cons and summarize them for you.</p></div>')
-    md(f'<div class="warn"><b>English only.</b> The models only understand English. Write at least {MIN_WORDS} words, '
+    md(f'<div class="warn">{icon("globe")}<b>English only.</b> The models only understand English. Write at least {MIN_WORDS} words, '
        'and mention the story, the characters, or the graphics.</div>')
     text = st.text_area("Your review", key="editor", height=240, max_chars=20000,
                         placeholder="The story starts slowly, but… The main character is… The animation looks…")
@@ -341,8 +351,8 @@ def write():
     run_js(DRAFT_JS.replace("FIRST", "true" if ss.visits == 1 else "false"), ss.visits)
     sent = st.button("Submit Review", type="primary", key="submit")
     a, b, _ = st.columns([1.3, 1, 5])
-    a.button("Use an example", on_click=set_draft, args=(EXAMPLE,), use_container_width=True)
-    b.button("Clear", on_click=set_draft, args=("",), use_container_width=True)
+    a.button("Use an example", key="example", on_click=set_draft, args=(EXAMPLE,), use_container_width=True)
+    b.button("Clear", key="clear", on_click=set_draft, args=("",), use_container_width=True)
     if sent and not (text == ss.get("done") and ss.get("result")):   # the same text gives the same result: keep it
         ss.pop("result", None); ss.pop("error", None)
         n = len(text.split())
