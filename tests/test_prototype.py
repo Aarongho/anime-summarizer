@@ -120,6 +120,11 @@ if len(sys.argv) > 1:                                    # user interface, local
         pg.reload(); f.get_by_role("button", name="Back to all anime").click(timeout=T); f.locator(".poster").first.wait_for(timeout=T)
         check("U10", "filters in the address survive a refresh", 0 < len(titles) < 30 and not n.startswith("174")
               and f.locator(".poster .title").all_inner_texts() == titles, n)
+        shown = []
+        for aid in (54856, 50265):                      # shortest and longest synopsis
+            pg.goto(base + f"/?anime={aid}"); f.locator(".syn").wait_for(timeout=T); pg.wait_for_timeout(1500)
+            shown.append(f.locator(".syn .toggle").is_visible())
+        check("U11", "Read more only appears when the synopsis does not fit", shown == [False, True], shown)
         pg.goto(base + "/?anime=%C2%B2"); f.locator(".poster").first.wait_for(timeout=T)
         check("U9", "an invalid anime address shows the home page", f.locator("[data-testid=stException]").count() == 0)
         f.get_by_role("button", name="Write a Review").click(); f.get_by_label("Your review").wait_for(timeout=T)

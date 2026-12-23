@@ -176,12 +176,22 @@ def run_js(code, n):
 
 # Added to the page itself, because a listener made in the iframe dies with it.
 # popstate: Streamlit does not rerun on Back or Forward; pressing a hidden button does that without a reload.
+# fit: a synopsis with at most two hidden lines is shown whole, without Read more; measured again when the page or width changes.
 # input: the draft is kept in this browser tab only (sessionStorage), so that it survives a refresh.
 PAGE_JS = """const d = window.parent.document;
 if (!d.getElementById('ani-js')) {
   const s = d.createElement('script'); s.id = 'ani-js';
   s.textContent = `addEventListener('popstate', () => setTimeout(() => document.querySelector('.st-key-sync button')?.click(), 50));
-    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });`;
+    addEventListener('input', e => { if (e.target.closest('.st-key-editor')) sessionStorage.setItem('ani-draft', e.target.value); });
+    const fit = () => document.querySelectorAll('details.syn:not([open])').forEach(d => {
+      const p = d.querySelector('p');
+      d.removeAttribute('data-fit');
+      if (p.scrollHeight - p.clientHeight <= 2.2 * parseFloat(getComputedStyle(p).lineHeight)) d.setAttribute('data-fit', '');
+    });
+    new MutationObserver(fit).observe(document.body, {childList: true, subtree: true});
+    addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+    fit();`;
   d.head.appendChild(s);
 }"""
 # On the first visit in a session an empty box gets the kept draft back; after that the kept draft follows the box.
@@ -289,12 +299,10 @@ def home():
 
 
 def synopsis(text):
-    """MyAnimeList synopsis; a long one shows a few lines until it is opened."""
+    """MyAnimeList synopsis; Read more appears only when the text does not fit (see fit() in PAGE_JS)."""
     if not text:
         return ""
     body = '<span class="gap"></span>'.join(esc(" ".join(x.split())) for x in text.split("\n") if x.strip())
-    if len(text) <= 300:
-        return f'<div class="syn"><p>{body}</p></div>'
     return f'<details class="syn"><summary><p>{body}</p><span class="toggle"></span></summary></details>'
 
 
