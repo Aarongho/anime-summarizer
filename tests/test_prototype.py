@@ -81,7 +81,7 @@ if len(sys.argv) > 1:                                    # user interface, local
     with sync_playwright() as p:
         br = p.chromium.launch(); pg = br.new_page(viewport={"width": 1360, "height": 900}); T = 180_000
         pg.goto(base + "/"); pg.wait_for_timeout(3000)
-        f = pg.frame_locator("iframe[title='streamlitApp']") if pg.locator("iframe[title='streamlitApp']").count() else pg
+        f = (pg.frame_locator("iframe[title='streamlitApp']") if pg.locator("iframe[title='streamlitApp']").count() else pg).locator(".stApp")   # not the copy of page.js
         f.locator(".poster").first.wait_for(timeout=T)
         first_page = f.locator(".poster").count()
         while f.get_by_role("button", name=re.compile("Load more")).count():
@@ -129,6 +129,12 @@ if len(sys.argv) > 1:                                    # user interface, local
         f.get_by_label("Search anime").press_sequentially("miya"); f.get_by_text("Clear search").wait_for(timeout=T)
         check("U12", "results follow the typing, matching any part of the title",
               "Horimiya" in f.locator(".poster .title").all_inner_texts())
+        pg.goto(base + "/"); f.locator(".poster").nth(29).wait_for(timeout=T); pg.wait_for_timeout(1500)
+        place = "document.querySelector('.stApp [data-testid=stMain]').scrollTop"
+        pg.evaluate(place + " = 600"); f.locator(".poster").nth(14).click(); f.locator(".hero").wait_for(timeout=T)
+        pg.wait_for_function("!document.getElementById('ani-cover')"); f.locator(".st-key-link-back button").click()
+        f.locator(".poster").nth(29).wait_for(timeout=T); pg.wait_for_function("!document.getElementById('ani-cover')")
+        check("U14", "going back returns to the same place in the list", abs(pg.evaluate(place) - 600) < 5, pg.evaluate(place))
         pg.goto(base + "/?page=write"); f.get_by_label("Your review").fill("The story is great. " * 1100)
         f.get_by_role("button", name="Summarize").click(); f.get_by_text("Please shorten it").wait_for(timeout=T)
         check("U13", "a review that is too long gets a message", f.get_by_text("22,000 characters").count() == 1)

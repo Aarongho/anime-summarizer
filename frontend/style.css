@@ -112,6 +112,10 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent) !importa
 .poster, .brand { color:var(--text); text-decoration:none !important; border-radius:14px; }
 .poster:hover .frame, .poster:focus-visible .frame, .poster.chosen .frame { border-color:var(--accent); }
 .brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; } .poster:focus-visible { outline:none; }
+/* copy of a page that is shown until the server answers (see page.js) */
+#ani-cover, #ani-cover * { animation:none; } body.instant .hero, body.instant .glance, body.instant .cards { animation:none; }
+.ghost { border-radius:10px; background:rgba(255,255,255,.055); } .ghost.short { height:26px; width:60%; margin-top:14px; } .ghost.tall { height:190px; } .ghost.wide { height:108px; margin-bottom:1.2rem; } .ghost.area { height:240px; margin-top:54px; }
+.ghost-back { height:60px; display:flex; align-items:center; padding-bottom:18px; gap:.3em; color:var(--accent); } .ghost-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } .ghost-cards .ghost { height:380px; }
 /* loading bar: starts at the click, before the server has answered */
 body.busy::after { content:""; position:fixed; z-index:9999; top:0; left:0; height:3px; width:100%; background:var(--accent, #ffb454); transform-origin:0 0; animation:load 4s cubic-bezier(.1,.7,.2,1) forwards; }
 @keyframes load { from { transform:scaleX(.08); } to { transform:scaleX(.95); } }

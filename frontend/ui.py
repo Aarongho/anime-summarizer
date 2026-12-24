@@ -25,6 +25,7 @@ from urllib.parse import urlencode
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit import config
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND_PORT = int(os.environ.get("BACKEND_PORT", 8000))
@@ -42,6 +43,10 @@ EXAMPLE = ("I went into this show expecting a simple school romance and came out
            "almost no attention and most of them are forgettable. The backgrounds are gorgeous and the lighting in the night "
            "scenes is beautiful, but the animation becomes stiff in the second half and some faces look strange in wide shots.")
 
+# Streamlit sends large parts of a page once and refers to its cache afterwards. When pages change quickly that cache can miss,
+# which closes the connection and freezes the app, so everything is always sent (about 40 KB more per click).
+if config.get_option("global.minCachedMessageSize") < 1e8:
+    config.set_option("global.minCachedMessageSize", 1e8)
 st.set_page_config(page_title="AniReview", page_icon=str(Path(__file__).parent / "assets" / "favicon.png"), layout="wide", initial_sidebar_state="collapsed")
 st.markdown(f"<style>{(Path(__file__).parent / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
@@ -161,9 +166,8 @@ def link(**page):
 
 
 def go(**page):
-    """Change page inside the running session (no browser reload), starting at the top."""
+    """Change page inside the running session (no browser reload)."""
     st.query_params.from_dict(params(**page))
-    st.session_state.to_top = st.session_state.get("to_top", 0) + 1
 
 
 def update_list(**state):
@@ -172,10 +176,9 @@ def update_list(**state):
     st.query_params.from_dict(params())
 
 
-def visit():
-    """A link was opened: page.js has changed the address already."""
-    del st.session_state.shown
-    st.session_state.to_top = st.session_state.get("to_top", 0) + 1
+def reread():
+    """page.js has changed the address (link, Back, Forward). A second press can come before the first one is handled."""
+    st.session_state.reread = True
 
 
 def run_js(code, n):
@@ -395,8 +398,9 @@ def write():
 
 
 try:
-    if "shown" not in st.session_state:
+    if st.session_state.get("reread", True):
         load_url()
+        st.session_state.reread = False
     aid, page = st.query_params.get("anime"), st.query_params.get("page")
     shown = "write" if page == "write" else "anime" if aid and aid.isdecimal() else "home"
     # Streamlit forgets widgets of a page that is not shown. Those of the current page are left alone, or a slow answer
@@ -416,10 +420,8 @@ try:
     else:
         home()
     with st.container(key="hidden"):                      # pressed by page.js
-        st.button("Back or Forward", key="sync", on_click=lambda: st.session_state.pop("shown"))
-        st.button("Open a link", key="visit", on_click=visit)
+        st.button("Back or Forward", key="sync", on_click=reread)
+        st.button("Open a link", key="visit", on_click=reread)
     run_js(PAGE_JS, 0)
-    if st.session_state.get("to_top"):
-        run_js("window.parent.document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)", st.session_state.to_top)
 except requests.RequestException:
     st.error("AniReview cannot reach its server. Please reload the page in a moment.")
