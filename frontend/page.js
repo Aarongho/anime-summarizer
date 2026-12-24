@@ -1,4 +1,4 @@
-// Runs once in the page itself (added by app.py), because a listener made in a component iframe dies with that iframe.
+// Runs once in the page itself (added by ui.py), because a listener made in a component iframe dies with that iframe.
 (() => {
   // Streamlit Cloud shows the app in an iframe. The address bar and the Back button then belong to the outer page.
   let outer = null;

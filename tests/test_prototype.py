@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient                # noqa: E402
 from backend.main import ANIME, app                      # noqa: E402
 
 ASPECTS, SIDES = ["storyline", "character", "graphics"], ["pro", "kontra"]
-EXAMPLE = next(ast.literal_eval(n.value) for n in ast.parse((ROOT / "frontend" / "app.py").read_text()).body
+EXAMPLE = next(ast.literal_eval(n.value) for n in ast.parse((ROOT / "frontend" / "ui.py").read_text()).body
                if isinstance(n, ast.Assign) and n.targets[0].id == "EXAMPLE")
 MUSIC = ("I mostly want to talk about the music. The opening song is catchy and I listened to it every day for a month. The ending "
          "theme is slower but still lovely, and the soundtrack album is worth buying. The voice actors also did a wonderful job, and "

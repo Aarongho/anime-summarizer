@@ -73,6 +73,9 @@ def normalize_text(t):
     return "\n".join(ln for ln in lines if ln)
 
 
+_detect_lock = threading.Lock()
+
+
 def english_probability(text):
     from langdetect import DetectorFactory, detect_langs
     from langdetect.lang_detect_exception import LangDetectException
@@ -81,7 +84,8 @@ def english_probability(text):
     if letters and sum(c.isupper() for c in letters) / len(letters) > 0.6:
         text = text.lower()
     try:
-        return next((x.prob for x in detect_langs(text) if x.lang == "en"), 0.0)
+        with _detect_lock:                              # langdetect loads its profiles on first use and is not thread-safe
+            return next((x.prob for x in detect_langs(text) if x.lang == "en"), 0.0)
     except LangDetectException:
         return 0.0
 

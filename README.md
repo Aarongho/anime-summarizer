@@ -14,7 +14,7 @@ App: https://anireview-summarizer.streamlit.app
 
 | Layer | Technology | Content |
 |---|---|---|
-| Frontend | Streamlit, `frontend/app.py` | Both pages |
+| Frontend | Streamlit, `frontend/app.py` and `ui.py` | Both pages |
 | Backend | FastAPI, `backend/main.py` | `GET /health`, `GET /anime?q=`, `GET /anime/{id}`, `POST /analyze`; started by the frontend in a thread |
 | Live pipeline | `backend/pipeline.py` | RoBERTa ABSA, BERTSum sentence selection with MiniLM deduplication, the same fine-tuned BART as notebook `06` |
 | Precomputed summaries | `data/anime.json` | Output of the evaluated pipeline (notebook `06_Summarization_FineTuning`, test composite 0.4171), written by `scripts/build_data.py` |
