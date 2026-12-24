@@ -23,6 +23,20 @@ ASPECTS = ["storyline", "character", "graphics"]
 app = FastAPI(title="Anime Review Summarizer API", version="2.0")
 
 
+def drop_old_scripts():
+    """Streamlit can keep running an old app.py after a deployment, next to the new style.css. This file is imported again
+    whenever the backend changes, so it is the place to make Streamlit read app.py again. Does nothing outside Streamlit."""
+    try:
+        from streamlit.runtime import exists, get_instance
+        if exists():
+            get_instance()._script_cache.clear()
+    except Exception as e:                              # internal Streamlit name: never let this stop the backend
+        print(f"could not clear the script cache: {type(e).__name__}: {e}", flush=True)
+
+
+drop_old_scripts()
+
+
 def prefetch():
     """Download the models in the background, so that the first review does not have to wait for it."""
     try:
